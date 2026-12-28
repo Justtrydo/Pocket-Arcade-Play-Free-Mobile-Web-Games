@@ -1,0 +1,1653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Midnight Swatter — Retro Arcade Defense</title>
+<style>
+  :root {
+    --bg: #0b0a14;
+    --panel: #161426;
+    --border: #3a345c;
+    --accent: #87f2ff;
+    --gold: #fff609;
+    --danger: #ff3b4e;
+    --text: #f4f2ff;
+    --muted: #a49ec4;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at top, #1b1733 0%, var(--bg) 72%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .shell {
+    width: 100%;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .topbar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(22, 20, 38, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 10px;
+    flex-shrink: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .lang-select {
+    background: #231f3d;
+    color: var(--text);
+    border: 1px solid #4e467a;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    max-width: 155px;
+  }
+  .lang-select:focus { border-color: var(--accent); }
+  .icon-btn {
+    background: #231f3d;
+    color: var(--text);
+    border: 1px solid #4e467a;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn.muted { opacity: 0.65; border-color: #3a345c; }
+
+  .stage-wrap {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 720px;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bezel {
+    position: relative;
+    height: 100%;
+    max-height: 540px;
+    aspect-ratio: 4 / 3;
+    max-width: 100%;
+    background: #000;
+    border: 3px solid #3c3663;
+    border-radius: 14px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(135, 242, 255, 0.12);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    touch-action: none;
+  }
+
+  .pad-bar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 6px 2px;
+    flex-shrink: 0;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 42px);
+    gap: 4px;
+    touch-action: none;
+  }
+  .pad-btn {
+    border: 1px solid #4d4578;
+    background: linear-gradient(180deg, #2a2548 0%, #1a1730 100%);
+    color: var(--text);
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 3px 0 #0d0b19;
+  }
+  .pad-btn.active {
+    background: #3d3669;
+    border-color: var(--accent);
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #0d0b19;
+  }
+  .dpad-empty { visibility: hidden; }
+  .dpad-center {
+    background: #141225;
+    border: 1px solid #2b2647;
+    border-radius: 8px;
+    pointer-events: none;
+  }
+
+  .hint-mid {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+    padding: 0 6px;
+  }
+  .hint-mid strong { color: var(--accent); }
+
+  .action-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    touch-action: none;
+  }
+  .act-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid #5c548a;
+    color: #fff;
+    font-weight: 900;
+    font-size: 13px;
+    line-height: 1.15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    touch-action: none;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+  }
+  .act-btn span.key { font-size: 18px; }
+  .act-btn span.sub { font-size: 10px; font-weight: 700; opacity: 0.92; }
+  .act-b {
+    background: linear-gradient(180deg, #1b65d4 0%, #0d3b8c 100%);
+    border-color: #6cb4ff;
+  }
+  .act-a {
+    background: linear-gradient(180deg, #e0a800 0%, #9c6800 100%);
+    border-color: var(--gold);
+    color: #141108;
+  }
+  .act-btn.active {
+    transform: translateY(3px) scale(0.96);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+    filter: brightness(1.18);
+  }
+
+  @media (max-width: 560px) {
+    .brand-title { font-size: 13px; }
+    .hint-mid { display: none; }
+    .dpad {
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 40px);
+    }
+    .act-btn { width: 64px; height: 64px; }
+  }
+  @media (max-height: 640px) {
+    .dpad {
+      grid-template-columns: repeat(3, 40px);
+      grid-template-rows: repeat(3, 36px);
+    }
+    .act-btn { width: 58px; height: 58px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div class="brand-title" id="uiTitle">Midnight Swatter</div>
+    </div>
+    <div class="controls-bar">
+      <select class="lang-select" id="langSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="zh-CN">简体中文</option>
+        <option value="zh-MY">马来西亚中文</option>
+        <option value="en-MY">Malaysian English</option>
+      </select>
+      <button class="icon-btn" id="muteBtn" type="button">SFX: ON</button>
+    </div>
+  </div>
+
+  <div class="stage-wrap">
+    <div class="bezel" id="bezel">
+      <canvas id="gameCanvas" width="640" height="480"></canvas>
+    </div>
+  </div>
+
+  <div class="pad-bar">
+    <div class="dpad" aria-label="Directional Pad">
+      <div class="dpad-empty"></div>
+      <button class="pad-btn" id="btnUp" type="button" aria-label="Up">▲</button>
+      <div class="dpad-empty"></div>
+      <button class="pad-btn" id="btnLeft" type="button" aria-label="Left">◀</button>
+      <div class="dpad-center"></div>
+      <button class="pad-btn" id="btnRight" type="button" aria-label="Right">▶</button>
+      <div class="dpad-empty"></div>
+      <button class="pad-btn" id="btnDown" type="button" aria-label="Down">▼</button>
+      <div class="dpad-empty"></div>
+    </div>
+
+    <div class="hint-mid" id="uiDesktopHint">
+      Move: <strong>WASD / Arrows</strong><br>
+      Zap (Hold): <strong>A / Space / Z</strong> · Recharge: <strong>B / X</strong>
+    </div>
+
+    <div class="action-group">
+      <button class="act-btn act-b" id="btnB" type="button" aria-label="B Recharge">
+        <span class="key">B</span>
+        <span class="sub" id="uiBtnB">CHARGE</span>
+      </button>
+      <button class="act-btn act-a" id="btnA" type="button" aria-label="A Zap">
+        <span class="key">A</span>
+        <span class="sub" id="uiBtnA">ZAP</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- Localization (English default -> zh-TW -> zh-CN -> zh-MY -> en-MY) ----------
+  const I18N = {
+    'en': {
+      appTitle: 'Midnight Swatter',
+      menuTitle: 'MIDNIGHT SWATTER',
+      modeStory: '5 Waves Until Dawn',
+      modeEndless: 'Endless Night Rush',
+      menuHint: 'UP/DOWN Select · A Confirm',
+      waveBanner: (w) => `WAVE ${w}`,
+      bossComing: 'BOSS COMING!',
+      bossDown: 'BOSS DOWN!',
+      lowBattery: 'LOW BATTERY!',
+      shortCircuit: 'SHORT CIRCUIT!',
+      chainZap: 'CHAIN ZAP!',
+      plusPower: '+POWER',
+      freeze: 'FREEZE!',
+      pickTitle: 'Choose an Upgrade',
+      upgrades: [
+        'Bigger Swatter Hitbox',
+        'Battery Capacity +30',
+        'Faster B Recharge',
+        'Wider Chain Zap Range',
+        'Mosquito Coil (Slow)',
+        'Restore 1 Sleep Heart'
+      ],
+      winTitle: 'DAWN! Sleep Tight!',
+      loseTitle: 'Bitten Awake...',
+      scoreLabel: (s) => `Score: ${s}`,
+      comboLabel: (c) => `Max Combo: x${c}`,
+      surviveLabel: (t) => `Survived: ${t}`,
+      restartHint: 'Press A to Play Again',
+      tutorial: 'Hold A to Zap / B to Recharge',
+      btnA: 'ZAP',
+      btnB: 'CHARGE',
+      sfxOn: 'SFX: ON',
+      sfxOff: 'SFX: OFF',
+      desktopHint: 'Move: <strong>WASD / Arrows</strong><br>Zap (Hold): <strong>Space / Z</strong> · Charge: <strong>X / Shift</strong>'
+    },
+    'zh-TW': {
+      appTitle: '深夜電蚊拍',
+      menuTitle: '深夜電蚊拍',
+      modeStory: '5波深夜保衛戰',
+      modeEndless: '無盡深夜刷分',
+      menuHint: '上下選擇 · A鍵確認',
+      waveBanner: (w) => `第 ${w} 波`,
+      bossComing: '蚊子王來襲！',
+      bossDown: '擊敗蚊子王！',
+      lowBattery: '電量過低！',
+      shortCircuit: '短路扣電！',
+      chainZap: '連鎖清屏！',
+      plusPower: '+電量',
+      freeze: '全場定身！',
+      pickTitle: '選擇一項強化',
+      upgrades: [
+        '拍面判定加大',
+        '電池容量 +30',
+        'B鍵回充加速',
+        '串電範圍擴大',
+        '點燃蚊香減速',
+        '恢復 1 點睡眠血'
+      ],
+      winTitle: '天亮了！睡個好覺',
+      loseTitle: '被咬醒了...',
+      scoreLabel: (s) => `得分 ${s}`,
+      comboLabel: (c) => `最高連擊 x${c}`,
+      surviveLabel: (t) => `堅持 ${t}`,
+      restartHint: '按 A 鍵重新開始',
+      tutorial: '按住 A 通電 / B 鍵快充',
+      btnA: '通電',
+      btnB: '快充',
+      sfxOn: '音效: 開',
+      sfxOff: '音效: 關',
+      desktopHint: '移動: <strong>WASD / 方向鍵</strong><br>按住通電: <strong>空白鍵 / Z</strong> · 快充: <strong>X / Shift</strong>'
+    },
+    'zh-CN': {
+      appTitle: '深夜电蚊拍',
+      menuTitle: '深夜电蚊拍',
+      modeStory: '5波深夜保卫战',
+      modeEndless: '无尽深夜刷分',
+      menuHint: '上下选择 · A键确认',
+      waveBanner: (w) => `第 ${w} 波`,
+      bossComing: '蚊子王来袭！',
+      bossDown: '击败蚊子王！',
+      lowBattery: '电量过低！',
+      shortCircuit: '短路扣电！',
+      chainZap: '串电清屏！',
+      plusPower: '+电量',
+      freeze: '全场定身！',
+      pickTitle: '选择一项强化',
+      upgrades: [
+        '拍面判定加大',
+        '电池容量 +30',
+        'B键回充加速',
+        '串电范围扩大',
+        '点燃蚊香减速',
+        '恢复 1 点睡眠血'
+      ],
+      winTitle: '天亮了！睡个好觉',
+      loseTitle: '被咬醒了...',
+      scoreLabel: (s) => `得分 ${s}`,
+      comboLabel: (c) => `最高连击 x${c}`,
+      surviveLabel: (t) => `坚持 ${t}`,
+      restartHint: '按 A 键重新开始',
+      tutorial: '按住 A 通电 / B 键快充',
+      btnA: '通电',
+      btnB: '快充',
+      sfxOn: '音效: 开',
+      sfxOff: '音效: 关',
+      desktopHint: '移动: <strong>WASD / 方向键</strong><br>按住通电: <strong>空格 / Z</strong> · 快充: <strong>X / Shift</strong>'
+    },
+    'zh-MY': {
+      appTitle: '半夜电蚊拍大作战',
+      menuTitle: '半夜电蚊拍',
+      modeStory: '5波顶到天亮',
+      modeEndless: '无尽刷分挑战',
+      menuHint: '上下选 · 按A开始咯',
+      waveBanner: (w) => `第 ${w} 波来料`,
+      bossComing: '够力！蚊子王来料！',
+      bossDown: '蚊子王收工！',
+      lowBattery: '没电料！快充！',
+      shortCircuit: '电错短路料！',
+      chainZap: '一拍清屏够力！',
+      plusPower: '+够电',
+      freeze: '开灯定住！',
+      pickTitle: '选一个强化啦',
+      upgrades: [
+        '拍面加大更易中',
+        '电池加大 +30',
+        'B键充电快很多',
+        '串电范围更广',
+        '点蚊香慢下来',
+        '补回 1 粒睡眠血'
+      ],
+      winTitle: '天亮料！好睡咯',
+      loseTitle: '给蚊子咬醒料...',
+      scoreLabel: (s) => `分数 ${s}`,
+      comboLabel: (c) => `最高连击 x${c}`,
+      surviveLabel: (t) => `顶了 ${t}`,
+      restartHint: '按 A 再来一局',
+      tutorial: '按住 A 电蚊 / 按 B 充电',
+      btnA: '电蚊',
+      btnB: '充电',
+      sfxOn: '声音: 开',
+      sfxOff: '声音: 关',
+      desktopHint: '移动: <strong>WASD / 方向键</strong><br>按住电蚊: <strong>空格 / Z</strong> · 充电: <strong>X / Shift</strong>'
+    },
+    'en-MY': {
+      appTitle: 'Midnight Zapper Lah!',
+      menuTitle: 'MIDNIGHT ZAPPER!',
+      modeStory: '5 Waves Till Dawn',
+      modeEndless: 'Endless Night Rush',
+      menuHint: 'UP/DOWN Pick · A Confirm Lah',
+      waveBanner: (w) => `WAVE ${w} COMING!`,
+      bossComing: 'WAH! BOSS COMING!',
+      bossDown: 'BOSS SETTLE LAH!',
+      lowBattery: 'LOW BATT ALREADY!',
+      shortCircuit: 'SHORT CIRCUIT LAH!',
+      chainZap: 'POWER CHAIN ZAP!',
+      plusPower: '+BATT LAH',
+      freeze: 'DON\'T MOVE!',
+      pickTitle: 'Pick 1 Upgrade Lah',
+      upgrades: [
+        'Bigger Swatter Area',
+        'Battery +30 More Power',
+        'B-Key Charge Fast-Fast',
+        'Wider Chain Zap Area',
+        'Mosquito Coil (Slow)',
+        'Heal 1 Sleep Heart'
+      ],
+      winTitle: 'Morning! Shiok Sleep!',
+      loseTitle: 'Kena Bite Awake...',
+      scoreLabel: (s) => `Score: ${s}`,
+      comboLabel: (c) => `Max Combo: x${c}`,
+      surviveLabel: (t) => `Tahan: ${t}`,
+      restartHint: 'Press A Play Again Lah',
+      tutorial: 'Hold A Zap / B Charge Fast',
+      btnA: 'ZAP!',
+      btnB: 'CHARGE',
+      sfxOn: 'SFX: ON',
+      sfxOff: 'SFX: OFF',
+      desktopHint: 'Move: <strong>WASD / Arrows</strong><br>Hold Zap: <strong>Space / Z</strong> · Charge: <strong>X / Shift</strong>'
+    }
+  };
+
+  let lang = 'en';
+  try {
+    const saved = localStorage.getItem('midnight_swatter_lang');
+    if (saved && I18N[saved]) lang = saved;
+  } catch (_) {}
+
+  function T() { return I18N[lang] || I18N.en; }
+
+  // ---------- MakeCode Arcade 16-Color Palette ----------
+  const PALETTE = [
+    null,
+    '#ffffff', // 1 white
+    '#ff2121', // 2 red
+    '#ff93c4', // 3 pink
+    '#ff8135', // 4 orange
+    '#fff609', // 5 yellow
+    '#249ca3', // 6 teal
+    '#78dc52', // 7 green
+    '#003fad', // 8 blue
+    '#87f2ff', // 9 cyan
+    '#8e2ec4', // 10 a purple
+    '#a4839f', // 11 b grey-lavender
+    '#5c406c', // 12 c dark purple-grey
+    '#e5cdc4', // 13 d peach
+    '#91463d', // 14 e brown
+    '#000000'  // 15 f black
+  ];
+
+  // ---------- Pixel Sprite Parser ----------
+  function parseSprite(str) {
+    const rows = str.trim().split('\n').map(r => r.trim().split(/\s+/).map(ch => ch === '.' ? 0 : parseInt(ch, 16)));
+    return { w: rows[0].length, h: rows.length, data: rows };
+  }
+  function recolorSprite(spr, fromA, toA, fromB, toB) {
+    return {
+      w: spr.w,
+      h: spr.h,
+      data: spr.data.map(row => row.map(v => v === fromA ? toA : (v === fromB ? toB : v)))
+    };
+  }
+
+  const swatterOff = parseSprite(`
+    . . . . b b b b b b b b . . . .
+    . . b b c b c b c b c b b b . .
+    . b b c b c b c b c b c b b b .
+    . b c b c b c b c b c b c b b .
+    b b b c b c b c b c b c b c b b
+    b b c b c b c b c b c b c b b b
+    b b b c b c b c b c b c b c b b
+    b b c b c b c b c b c b c b b b
+    b b b c b c b c b c b c b c b b
+    b b c b c b c b c b c b c b b b
+    . b b c b c b c b c b c b b b .
+    . . b b b c b c b c b b b b . .
+    . . . . b b b b b b b b . . . .
+    . . . . . . b c c b . . . . . .
+    . . . . . . b c c b . . . . . .
+    . . . . . . b c c b . . . . . .
+    . . . . . . e e e e . . . . . .
+    . . . . . . e 2 e e . . . . . .
+    . . . . . . e e e e . . . . . .
+    . . . . . . e e e e . . . . . .
+  `);
+  const swatterOnA = recolorSprite(swatterOff, 11, 9, 12, 5);
+  const swatterOnB = recolorSprite(swatterOff, 11, 5, 12, 1);
+  const swatterCharge = recolorSprite(swatterOff, 11, 8, 12, 9);
+
+  const mozNormal = parseSprite(`
+    . 1 1 . . . 1 1 .
+    1 9 9 1 . 1 9 9 1
+    . 1 9 9 1 9 9 1 .
+    . . . 2 5 2 . . .
+    . . 5 2 2 2 5 . .
+    . 5 . 2 2 2 . 5 .
+    5 . . . 2 . . . 5
+  `);
+  const mozFast = parseSprite(`
+    . 9 9 . . . 9 9 .
+    9 1 1 9 . 9 1 1 9
+    . 9 1 1 9 1 1 9 .
+    . . 4 5 5 5 4 . .
+    . . 4 f f f 4 . .
+    . 4 . 5 5 5 . 4 .
+    4 . . . f . . . 4
+  `);
+  const mozFat = parseSprite(`
+    . . 1 1 1 1 1 . 1 1 1 1 1 . .
+    . 1 9 9 9 9 9 1 9 9 9 9 9 1 .
+    . . 1 1 9 9 9 1 9 9 9 1 1 . .
+    . . . . 3 3 3 3 3 3 3 . . . .
+    . . . 3 3 2 2 2 2 2 3 3 . . .
+    . . 3 3 f 2 2 2 2 2 f 3 3 . .
+    . . 3 3 2 2 2 2 2 2 2 3 3 . .
+    . . 3 3 5 5 5 5 5 5 5 3 3 . .
+    . . . 3 3 2 2 2 2 2 3 3 . . .
+    . 3 . . 3 3 3 3 3 3 3 . . 3 .
+    3 . . . . 3 . . . 3 . . . . 3
+  `);
+  const sleeperSpr = parseSprite(`
+    . . . . e e e e e . . . . . . . . . . . . . . . . . . .
+    . . e e e e e e e e e . . . . . . . . . . . . . . . . .
+    . e e e e d d d d d e e . . . . . . . . . . . . . . . .
+    . e e e d d d d d d d e . . . . . . . . . . . . . . . .
+    . e e d f f d d f f d d . . . . . . . . . . . . . . . .
+    . e e d d d d d d d d d . . . . a a a a a a a a . . . .
+    . e e d 3 d d d d 3 d d . . a a a a a a a a a a a a . .
+    . . e d d d f f d d d a a a a a a a a a a a a a a a a .
+    . . . d d d d d d a a a a a a a a a a a a a a a a a a a
+    . . a a a a a a a a a a a a a a a a a a a a a a a a a a
+    . a a a 3 a a a a a 3 a a a a a 3 a a a a a 3 a a a a a
+    . a a a a a a a a a a a a a a a a a a a a a a a a a a a
+  `);
+  const fireflySpr = parseSprite(`
+    . 1 . . 1 .
+    . . 1 1 . .
+    . . f f . .
+    . 7 5 5 7 .
+    . 5 5 5 5 .
+    . . 7 7 . .
+  `);
+  const cellSpr = parseSprite(`
+    . . 1 1 1 . .
+    . 7 7 7 7 7 .
+    . 7 7 5 7 7 .
+    . 7 5 5 7 7 .
+    . 7 7 5 5 7 .
+    . 7 7 5 7 7 .
+    . 7 7 7 7 7 .
+  `);
+  const bulbSpr = parseSprite(`
+    . . 5 5 5 . .
+    . 5 1 1 5 5 .
+    . 5 1 5 5 5 .
+    . 5 5 5 5 5 .
+    . . 5 5 5 . .
+    . . b b b . .
+    . . . b . . .
+  `);
+
+  function makeBossSprite() {
+    const w = 30, h = 27;
+    const data = Array.from({ length: h }, () => Array(w).fill(0));
+    for (let x = 0; x < 15; x++) {
+      for (let y = 0; y < 11; y++) {
+        const c = mozFat.data[y][x];
+        if (c) {
+          data[y * 2 + 5][x * 2] = c;
+          data[y * 2 + 5][x * 2 + 1] = c;
+          data[y * 2 + 6][x * 2] = c;
+          data[y * 2 + 6][x * 2 + 1] = c;
+        }
+      }
+    }
+    const fill = (x0, y0, rw, rh, c) => {
+      for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) data[y][x] = c;
+    };
+    fill(10, 3, 10, 3, 5);
+    fill(10, 0, 2, 3, 5);
+    fill(14, 0, 2, 3, 5);
+    fill(18, 0, 2, 3, 5);
+    return { w, h, data };
+  }
+  const bossSpr = makeBossSprite();
+
+  // ---------- Web Audio API 8-Bit Synthesizer ----------
+  let audioCtx = null;
+  let muted = false;
+  let noiseBuf = null;
+
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      const len = audioCtx.sampleRate * 1.0;
+      noiseBuf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const out = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) out[i] = Math.random() * 2 - 1;
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function tone(type, f0, f1, vol255, ms, fx) {
+    const ctx = ensureAudio();
+    if (!ctx || muted) return;
+    const now = ctx.currentTime;
+    const dur = Math.max(0.02, ms / 1000);
+    const gain = ctx.createGain();
+    const peak = (vol255 / 255) * 0.14;
+    gain.gain.setValueAtTime(peak, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    if (type === 'noise') {
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(Math.max(40, f0), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(40, f1), now + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(now);
+      src.stop(now + dur);
+      return;
+    }
+
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(30, f0), now);
+    if (f1 !== f0) osc.frequency.linearRampToValueAtTime(Math.max(30, f1), now + dur);
+
+    if (fx === 'vibrato' || fx === 'warble') {
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = fx === 'warble' ? 18 : 28;
+      lfoGain.gain.value = fx === 'warble' ? 95 : 45;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start(now);
+      lfo.stop(now + dur);
+    } else if (fx === 'tremolo') {
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = 16;
+      lfoGain.gain.value = peak * 0.5;
+      lfo.connect(lfoGain);
+      lfoGain.connect(gain.gain);
+      lfo.start(now);
+      lfo.stop(now + dur);
+    }
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur);
+  }
+
+  function sfxZap() {
+    const f = Math.min(2400, 600 + combo * 150);
+    tone('noise', 3500, 900, 220, 70);
+    tone('square', f, f * 2, 160, 110);
+  }
+  function sfxThunder() {
+    tone('noise', 500, 60, 240, 750);
+    tone('sawtooth', 160, 40, 220, 680, 'tremolo');
+  }
+  function sfxCharge(ms) { tone('square', 220, 1600, 130, ms); }
+  function sfxShort() { tone('square', 1800, 150, 210, 350, 'warble'); }
+  function sfxBite() {
+    tone('sawtooth', 2300, 2500, 140, 260, 'vibrato');
+    tone('square', 320, 90, 200, 280);
+  }
+  function sfxSiren() {
+    tone('sawtooth', 500, 950, 170, 350);
+    setTimeout(() => tone('sawtooth', 950, 500, 170, 350), 350);
+  }
+  function sfxPowerUp() {
+    [440, 554, 659, 880].forEach((n, idx) => setTimeout(() => tone('square', n, n, 130, 90), idx * 75));
+  }
+  function sfxKnock() { tone('triangle', 220, 90, 180, 80); }
+  function sfxBuzzer() { tone('sawtooth', 180, 150, 160, 220); }
+  function sfxBaDing() {
+    tone('square', 784, 784, 150, 80);
+    setTimeout(() => tone('square', 1175, 1175, 160, 140), 80);
+  }
+  function sfxMagicWand() {
+    [880, 1175, 1397, 1760].forEach((n, idx) => setTimeout(() => tone('triangle', n, n * 1.05, 150, 85), idx * 55));
+  }
+
+  // ---------- BGM Step Sequencer ----------
+  const CALM = [131, 0, 196, 0, 165, 0, 196, 0, 110, 0, 165, 0, 147, 0, 196, 0];
+  const BATTLE = [220, 440, 220, 523, 220, 587, 523, 440, 175, 349, 175, 440, 196, 392, 494, 587];
+  const DAWN = [523, 659, 784, 1047, 0, 880, 784, 0, 698, 784, 880, 988, 1047, 0, 1047, 1047];
+  let bgm = -1, bgmStep = 0, bgmTimer = 0;
+
+  // ---------- Game State (160x120 Logical Space, 4x Render Scale) ----------
+  const W = 160, H = 120, SCALE = 4;
+  const MENU = 0, PLAY = 1, PICK = 2, OVER = 3;
+
+  let state = MENU;
+  let menuSel = 0;
+  let endless = false;
+  let mozzies = [];
+  let items = [];
+  let sparks = [];
+  let texts = [];
+  let arcs = [];
+  let boss = null;
+  let bossHp = 0, bossMax = 0, bossMode = 0, bossDive = 0, bossCall = 0, bossCd = 0;
+  let hearts = 5, battery = 100, maxBat = 100, chargeTime = 1.2, hitBonus = 0, chainR = 48, slow = 1;
+  let score = 0, wave = 1, waveTime = 0, spawnTimer = 1, itemTimer = 4;
+  let charging = 0, chargeCd = 0, chain = 0, combo = 0, comboTime = 0, hurtTime = 0;
+  let stun = 0, flash = 0, pickDelay = 0, pickSel = 0, choices = [];
+  let banner = '', bannerColor = 2, bannerTime = 0, lowShown = false, zapping = false;
+  let maxCombo = 0, survive = 0, won = false, overDelay = 0;
+  let shakeTime = 0, shakeAmp = 0;
+  let runtime = 0;
+
+  const swatter = { x: 90, y: 70, w: 16, h: 20, visible: false, img: swatterOff };
+  const bedPos = { x: 19, y: 78 };
+
+  const randint = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  const pct = (p) => Math.random() * 100 < p;
+  const two = (n) => (n < 10 ? '0' + n : '' + n);
+
+  function cameraShake(amp, ms) {
+    shakeAmp = Math.max(shakeAmp, amp);
+    shakeTime = Math.max(shakeTime, ms / 1000);
+  }
+  function showBanner(t, c, d) {
+    banner = t;
+    bannerColor = c;
+    bannerTime = d;
+  }
+  function floatText(x, y, text, color) {
+    texts.push({ x, y, text, color, life: 0.8 });
+  }
+  function burst(x, y) {
+    for (let i = 0; i < 9; i++) {
+      sparks.push({ x, y, vx: randint(-60, 60), vy: randint(-60, 60), life: 0.35 });
+    }
+  }
+
+  function resetAll() {
+    state = MENU;
+    menuSel = 0;
+    endless = false;
+    mozzies = [];
+    items = [];
+    sparks = [];
+    texts = [];
+    arcs = [];
+    boss = null;
+    bossHp = 0; bossMax = 0; bossMode = 0; bossDive = 0; bossCall = 0; bossCd = 0;
+    hearts = 5; battery = 100; maxBat = 100; chargeTime = 1.2; hitBonus = 0; chainR = 48; slow = 1;
+    score = 0; wave = 1; waveTime = 0; spawnTimer = 1; itemTimer = 4;
+    charging = 0; chargeCd = 0; chain = 0; combo = 0; comboTime = 0; hurtTime = 0;
+    stun = 0; flash = 0; pickDelay = 0; pickSel = 0; choices = [];
+    banner = ''; bannerColor = 2; bannerTime = 0; lowShown = false; zapping = false;
+    maxCombo = 0; survive = 0; won = false; overDelay = 0;
+    shakeTime = 0; shakeAmp = 0;
+    swatter.x = 90; swatter.y = 70; swatter.visible = false; swatter.img = swatterOff;
+  }
+
+  function createMozzie(kind) {
+    const spr = kind === 2 ? mozFat : (kind === 1 ? mozFast : mozNormal);
+    const x = pct(60) ? 166 : randint(80, 150);
+    const y = x === 166 ? randint(32, 92) : 18;
+    return {
+      kind,
+      spr,
+      w: spr.w,
+      h: spr.h,
+      x, y,
+      hp: kind === 2 ? 3 : 1,
+      speed: kind === 2 ? 10 : (kind === 1 ? 30 : 17),
+      phase: Math.random() * 6,
+      hitCd: 0,
+      dead: false
+    };
+  }
+
+  function createItem(kind) {
+    const spr = kind === 0 ? fireflySpr : (kind === 1 ? cellSpr : bulbSpr);
+    return {
+      kind,
+      spr,
+      w: spr.w,
+      h: spr.h,
+      x: randint(55, 150),
+      y: randint(34, 108),
+      life: 6,
+      vx: pct(50) ? 12 : -12
+    };
+  }
+
+  function startWave() {
+    state = PLAY;
+    waveTime = 0;
+    spawnTimer = 1;
+    itemTimer = 3;
+    chain = 0;
+    swatter.visible = true;
+    if (wave % 5 === 0) spawnBoss();
+    else showBanner(T().waveBanner(wave), 9, 1.2);
+  }
+
+  function spawnBoss() {
+    boss = { x: 175, y: 50, w: bossSpr.w, h: bossSpr.h, spr: bossSpr };
+    bossMax = 24 + (Math.floor(wave / 5) - 1) * 10;
+    bossHp = bossMax;
+    bossMode = 0;
+    bossDive = 6;
+    bossCall = 4;
+    bossCd = 0;
+    showBanner(T().bossComing, 2, 2.5);
+    sfxSiren();
+  }
+
+  function clearField() {
+    mozzies = [];
+    items = [];
+    arcs = [];
+    sparks = [];
+    texts = [];
+  }
+
+  function openPick() {
+    state = PICK;
+    clearField();
+    charging = 0;
+    stun = 0;
+    bannerTime = 0;
+    pickDelay = 0.65;
+    pickSel = 0;
+    const pool = [0, 1, 2, 3, 4, 5];
+    if (hearts >= 5) pool.pop();
+    choices = [];
+    for (let i = 0; i < 3; i++) {
+      const idx = randint(0, pool.length - 1);
+      choices.push(pool.splice(idx, 1)[0]);
+    }
+    swatter.visible = false;
+    sfxPowerUp();
+  }
+
+  function applyUpgrade(u) {
+    if (u === 0) hitBonus += 3;
+    else if (u === 1) maxBat += 30;
+    else if (u === 2) chargeTime *= 0.7;
+    else if (u === 3) chainR += 14;
+    else if (u === 4) slow *= 0.82;
+    else hearts = Math.min(5, hearts + 1);
+    battery = maxBat;
+    chargeCd = 0;
+    wave++;
+    startWave();
+  }
+
+  function endGame(win) {
+    if (state === OVER) return;
+    state = OVER;
+    won = win;
+    overDelay = 1.0;
+    zapping = false;
+    charging = 0;
+    flash = 0;
+    clearField();
+    boss = null;
+    swatter.visible = false;
+  }
+
+  function damage(n) {
+    hearts -= n;
+    combo = 0;
+    hurtTime = 0.3;
+    cameraShake(4, 200);
+    sfxBite();
+    if (hearts <= 0) endGame(false);
+  }
+
+  function touching(obj) {
+    return Math.abs(obj.x - swatter.x) < 6 + hitBonus + obj.w / 2 &&
+           Math.abs(obj.y - (swatter.y - 4)) < 5 + hitBonus + obj.h / 2;
+  }
+
+  function killMozzie(m, byHand) {
+    m.dead = true;
+    const idx = mozzies.indexOf(m);
+    if (idx >= 0) mozzies.splice(idx, 1);
+    burst(m.x, m.y);
+    combo++;
+    comboTime = 1.5;
+    maxCombo = Math.max(maxCombo, combo);
+    const gain = (m.kind + 1) * 10 + (combo - 1) * 2;
+    score += gain;
+    floatText(m.x - 8, m.y - 6, combo > 1 ? `x${combo} +${gain}` : `+${gain}`, 5);
+    cameraShake(2, 100);
+    sfxZap();
+    if (byHand) {
+      chain++;
+      if (chain >= 3) chainBlast();
+    }
+  }
+
+  function hitBoss(n) {
+    if (!boss) return;
+    bossHp -= n;
+    burst(boss.x + randint(-8, 8), boss.y + randint(-8, 8));
+    sfxKnock();
+    if (bossHp > 0) return;
+    burst(boss.x, boss.y);
+    burst(boss.x + 8, boss.y - 6);
+    boss = null;
+    score += 300;
+    cameraShake(6, 500);
+    if (!endless) endGame(true);
+    else showBanner(T().bossDown, 5, 1.5);
+  }
+
+  function chainBlast() {
+    chain = 0;
+    const cx = swatter.x;
+    const cy = swatter.y - 4;
+    const list = mozzies.slice();
+    for (const m of list) {
+      const dx = m.x - cx, dy = m.y - cy;
+      if (!m.dead && dx * dx + dy * dy < chainR * chainR) {
+        arcs.push({ x0: cx, y0: cy, x1: m.x, y1: m.y, life: 0.35 });
+        killMozzie(m, false);
+      }
+    }
+    for (let i = 0; i < 6; i++) {
+      arcs.push({ x0: cx, y0: cy, x1: cx + randint(-chainR, chainR), y1: cy + randint(-chainR, chainR), life: 0.3 });
+    }
+    battery = Math.min(maxBat, battery + 18);
+    floatText(cx - 24, cy - 16, T().chainZap, 9);
+    cameraShake(5, 300);
+    sfxThunder();
+    if (boss && Math.abs(boss.x - cx) < chainR && Math.abs(boss.y - cy) < chainR) hitBoss(4);
+  }
+
+  function updateBoss(dt) {
+    bossCd -= dt;
+    if (stun <= 0) {
+      let tx = 112 + Math.sin(runtime * 1000 / 600) * 30;
+      let ty = 52 + Math.sin(runtime * 1000 / 350) * 14;
+      let speed = 35;
+      if (bossMode === 0) {
+        bossDive -= dt;
+        bossCall -= dt;
+        if (bossDive <= 0) {
+          bossMode = 1;
+          floatText(boss.x - 4, boss.y - 18, '!!', 2);
+        }
+        if (bossCall <= 0 && mozzies.length < 8) {
+          bossCall = 6;
+          for (let i = 0; i < 3; i++) {
+            const m = createMozzie(0);
+            m.x = boss.x + (i - 1) * 12;
+            m.y = boss.y + 12;
+            mozzies.push(m);
+          }
+        }
+      } else if (bossMode === 1) {
+        tx = 26; ty = 76; speed = 85 * slow;
+      } else {
+        speed = 60;
+      }
+      const dx = tx - boss.x, dy = ty - boss.y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const step = Math.min(d, speed * dt);
+      boss.x += (dx / d) * step;
+      boss.y += (dy / d) * step;
+      if (bossMode === 1 && d < 8) {
+        bossMode = 2;
+        damage(1);
+      } else if (bossMode === 2 && d < 30) {
+        bossMode = 0;
+        bossDive = 5;
+      }
+    }
+    if (boss && zapping && bossCd <= 0 && touching(boss)) {
+      bossCd = 0.25;
+      hitBoss(1);
+    }
+  }
+
+  // ---------- Input System (Keyboard + On-Screen Multi-Touch + Canvas Click) ----------
+  const keys = { up: false, down: false, left: false, right: false, a: false, b: false };
+
+  function onNav(dir) {
+    ensureAudio();
+    if (state === MENU) menuSel = (menuSel + dir + 2) % 2;
+    else if (state === PICK) pickSel = (pickSel + dir + 3) % 3;
+  }
+  function onPressA() {
+    ensureAudio();
+    if (state === MENU) {
+      endless = menuSel === 1;
+      swatter.x = 90; swatter.y = 70;
+      startWave();
+    } else if (state === PICK && pickDelay <= 0) {
+      applyUpgrade(choices[pickSel]);
+    } else if (state === OVER && overDelay <= 0) {
+      resetAll();
+    }
+  }
+  function onPressB() {
+    ensureAudio();
+    if (state !== PLAY || charging > 0 || chargeCd > 0 || battery >= maxBat) return;
+    charging = chargeTime;
+    chargeCd = chargeTime + 3;
+    chain = 0;
+    sfxCharge(chargeTime * 1000);
+  }
+
+  const KEY_MAP = {
+    ArrowUp: 'up', KeyW: 'up',
+    ArrowDown: 'down', KeyS: 'down',
+    ArrowLeft: 'left', KeyA: 'left',
+    ArrowRight: 'right', KeyD: 'right',
+    Space: 'a', KeyZ: 'a', KeyJ: 'a', Enter: 'a',
+    KeyX: 'b', KeyK: 'b', ShiftLeft: 'b', ShiftRight: 'b'
+  };
+
+  window.addEventListener('keydown', (e) => {
+    const k = KEY_MAP[e.code];
+    if (!k) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    keys[k] = true;
+    if (k === 'up' || k === 'left') onNav(-1);
+    else if (k === 'down' || k === 'right') onNav(1);
+    else if (k === 'a') onPressA();
+    else if (k === 'b') onPressB();
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const k = KEY_MAP[e.code];
+    if (!k) return;
+    e.preventDefault();
+    keys[k] = false;
+  });
+
+  function bindTouchBtn(id, keyName, onPress) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const down = (e) => {
+      e.preventDefault();
+      if (!keys[keyName]) {
+        keys[keyName] = true;
+        el.classList.add('active');
+        if (onPress) onPress();
+      }
+    };
+    const up = (e) => {
+      e.preventDefault();
+      keys[keyName] = false;
+      el.classList.remove('active');
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+  }
+
+  bindTouchBtn('btnUp', 'up', () => onNav(-1));
+  bindTouchBtn('btnDown', 'down', () => onNav(1));
+  bindTouchBtn('btnLeft', 'left', () => onNav(-1));
+  bindTouchBtn('btnRight', 'right', () => onNav(1));
+  bindTouchBtn('btnA', 'a', () => onPressA());
+  bindTouchBtn('btnB', 'b', () => onPressB());
+
+  // Canvas direct click support for menus & upgrade cards
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  canvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    const rect = canvas.getBoundingClientRect();
+    const lx = ((e.clientX - rect.left) / rect.width) * W;
+    const ly = ((e.clientY - rect.top) / rect.height) * H;
+    if (state === MENU) {
+      if (ly >= 36 && ly <= 52) { menuSel = 0; onPressA(); }
+      else if (ly >= 53 && ly <= 70) { menuSel = 1; onPressA(); }
+    } else if (state === PICK && pickDelay <= 0) {
+      for (let i = 0; i < 3; i++) {
+        const y0 = 41 + i * 25;
+        if (ly >= y0 && ly <= y0 + 22 && lx >= 16 && lx <= 144) {
+          pickSel = i;
+          applyUpgrade(choices[pickSel]);
+          break;
+        }
+      }
+    } else if (state === OVER && overDelay <= 0) {
+      resetAll();
+    }
+  });
+
+  // UI Language & Mute bindings
+  const langSelect = document.getElementById('langSelect');
+  const muteBtn = document.getElementById('muteBtn');
+  const uiTitle = document.getElementById('uiTitle');
+  const uiBtnA = document.getElementById('uiBtnA');
+  const uiBtnB = document.getElementById('uiBtnB');
+  const uiDesktopHint = document.getElementById('uiDesktopHint');
+
+  function syncUI() {
+    const t = T();
+    document.title = t.appTitle;
+    uiTitle.textContent = t.appTitle;
+    uiBtnA.textContent = t.btnA;
+    uiBtnB.textContent = t.btnB;
+    uiDesktopHint.innerHTML = t.desktopHint;
+    muteBtn.textContent = muted ? t.sfxOff : t.sfxOn;
+    muteBtn.classList.toggle('muted', muted);
+    langSelect.value = lang;
+  }
+
+  langSelect.addEventListener('change', () => {
+    lang = langSelect.value;
+    try { localStorage.setItem('midnight_swatter_lang', lang); } catch (_) {}
+    syncUI();
+  });
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    if (!muted) ensureAudio();
+    syncUI();
+  });
+
+  syncUI();
+
+  // ---------- Update Loop ----------
+  function update(dt) {
+    runtime += dt;
+
+    // Dynamic 8-bit BGM
+    let want = 0;
+    if (state === OVER) want = won ? 2 : -1;
+    else if (state === PLAY && (hearts <= 2 || boss)) want = 1;
+    if (want !== bgm) {
+      bgm = want;
+      bgmStep = 0;
+      bgmTimer = state === OVER ? 0.6 : 0;
+    }
+    if (bgm >= 0 && !muted && audioCtx && audioCtx.state === 'running') {
+      bgmTimer -= dt;
+      if (bgmTimer <= 0) {
+        if (!(bgm === 2 && bgmStep >= DAWN.length)) {
+          const seq = bgm === 0 ? CALM : (bgm === 1 ? BATTLE : DAWN);
+          const len = bgm === 0 ? 0.42 : (bgm === 1 ? 0.14 : 0.18);
+          const f = seq[bgmStep % seq.length];
+          bgmStep++;
+          bgmTimer = len;
+          if (f !== 0) {
+            if (bgm === 0) tone('triangle', f, f, 55, 380);
+            else if (bgm === 1) tone('square', f, f, 55, 130);
+            else tone('triangle', f, f, 150, 220);
+          }
+        }
+      }
+    }
+
+    // FX timers
+    comboTime -= dt;
+    if (comboTime <= 0) combo = 0;
+    hurtTime -= dt;
+    bannerTime -= dt;
+    flash -= dt;
+    overDelay -= dt;
+    if (shakeTime > 0) {
+      shakeTime -= dt;
+      if (shakeTime <= 0) shakeAmp = 0;
+    }
+    while (sparks.length > 60) sparks.shift();
+    while (texts.length > 8) texts.shift();
+    while (arcs.length > 16) arcs.shift();
+    for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    for (const tx of texts) { tx.y -= 12 * dt; tx.life -= dt; }
+    for (const a of arcs) a.life -= dt;
+    sparks = sparks.filter(p => p.life > 0);
+    texts = texts.filter(tx => tx.life > 0);
+    arcs = arcs.filter(a => a.life > 0);
+
+    if (state === PICK) { pickDelay -= dt; return; }
+    if (state !== PLAY) return;
+
+    waveTime += dt;
+    survive += dt;
+    if (waveTime >= 30 && !boss) {
+      openPick();
+      return;
+    }
+
+    // Swatter movement
+    let vx = 0, vy = 0;
+    if (keys.left) vx -= 1;
+    if (keys.right) vx += 1;
+    if (keys.up) vy -= 1;
+    if (keys.down) vy += 1;
+    swatter.x += vx * 90 * dt;
+    swatter.y += vy * 90 * dt;
+    swatter.x = Math.max(swatter.w / 2, Math.min(W - swatter.w / 2, swatter.x));
+    swatter.y = Math.max(20 + swatter.h / 2, Math.min(H - swatter.h / 2, swatter.y));
+
+    chargeCd = Math.max(0, chargeCd - dt);
+    if (charging > 0) {
+      charging -= dt;
+      battery = Math.min(maxBat, battery + (0.78 * maxBat / chargeTime) * dt);
+    }
+    zapping = keys.a && charging <= 0 && battery > 0;
+    if (zapping) battery = Math.max(0, battery - 20 * dt);
+    if (!keys.a) chain = 0;
+
+    const blink = Math.floor(runtime * 1000 / 80) % 2 === 0;
+    if (charging > 0) swatter.img = blink ? swatterCharge : swatterOff;
+    else if (zapping) swatter.img = blink ? swatterOnA : swatterOnB;
+    else swatter.img = swatterOff;
+
+    const low = battery < maxBat * 0.2 && charging <= 0;
+    if (low && !lowShown && bannerTime <= 0) {
+      showBanner(T().lowBattery, 2, 1.2);
+      lowShown = true;
+      sfxBuzzer();
+    }
+    if (battery > maxBat * 0.35) lowShown = false;
+
+    // Spawn mosquitoes
+    stun -= dt;
+    spawnTimer -= dt;
+    if (!boss && stun <= 0 && spawnTimer <= 0 && mozzies.length < 14) {
+      spawnTimer = Math.max(0.55, 1.7 - wave * 0.22);
+      const r = randint(1, 100);
+      let kind = 0;
+      if (wave >= 3 && r <= 18) kind = 2;
+      else if (wave >= 2 && r <= 50) kind = 1;
+      mozzies.push(createMozzie(kind));
+    }
+
+    // Spawn & update items
+    itemTimer -= dt;
+    if (itemTimer <= 0) {
+      itemTimer = randint(4, 7);
+      const r = randint(1, 100);
+      items.push(createItem(r <= 45 ? 0 : (r <= 80 ? 1 : 2)));
+    }
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.life -= dt;
+      if (it.kind === 0) {
+        it.x += it.vx * dt;
+        it.y += Math.sin(it.life * 3) * 10 * dt;
+      }
+      const hit = touching(it) && (it.kind !== 0 || zapping);
+      if (hit) {
+        if (it.kind === 0) {
+          battery = Math.max(0, battery - 35);
+          combo = 0; chain = 0;
+          showBanner(T().shortCircuit, 4, 1.2);
+          burst(it.x, it.y);
+          cameraShake(5, 300);
+          sfxShort();
+        } else if (it.kind === 1) {
+          battery = Math.min(maxBat, battery + 35);
+          floatText(it.x - 12, it.y - 8, T().plusPower, 7);
+          sfxBaDing();
+        } else {
+          flash = 0.15;
+          stun = 2;
+          floatText(it.x - 12, it.y - 8, T().freeze, 1);
+          sfxMagicWand();
+        }
+      }
+      if (hit || it.life <= 0) items.splice(i, 1);
+    }
+
+    // Update mosquitoes
+    const list = mozzies.slice();
+    for (const m of list) {
+      if (state !== PLAY) return;
+      if (m.dead) continue;
+      const dx = 20 - m.x, dy = 78 - m.y;
+      const d = Math.max(1, Math.hypot(dx, dy));
+      m.hitCd -= dt;
+      if (stun <= 0) {
+        m.phase += dt * (m.kind === 1 ? 9 : 5);
+        const wob = Math.sin(m.phase) * (m.kind === 1 ? 30 : 14);
+        m.x += ((dx / d) * m.speed - (dy / d) * wob) * slow * dt;
+        m.y += ((dy / d) * m.speed + (dx / d) * wob) * slow * dt;
+      }
+      if (m.x < -20 || m.x > 190 || m.y < -20 || m.y > 140) {
+        m.dead = true;
+        const idx = mozzies.indexOf(m);
+        if (idx >= 0) mozzies.splice(idx, 1);
+        continue;
+      }
+      if (zapping && m.hitCd <= 0 && touching(m)) {
+        m.hp--;
+        m.hitCd = 0.25;
+        if (m.hp <= 0) killMozzie(m, true);
+        else { burst(m.x, m.y); sfxKnock(); }
+      } else if (d < 12) {
+        m.dead = true;
+        const idx = mozzies.indexOf(m);
+        if (idx >= 0) mozzies.splice(idx, 1);
+        damage(m.kind === 2 ? 2 : 1);
+      }
+    }
+    if (boss && state === PLAY) updateBoss(dt);
+  }
+
+  // ---------- Pixel-Exact Drawing Helpers ----------
+  function pFillRect(x, y, w, h, cIdx) {
+    if (!PALETTE[cIdx] || w <= 0 || h <= 0) return;
+    ctx.fillStyle = PALETTE[cIdx];
+    ctx.fillRect(Math.round(x) * SCALE, Math.round(y) * SCALE, Math.round(w) * SCALE, Math.round(h) * SCALE);
+  }
+  function pDrawRect(x, y, w, h, cIdx) {
+    if (!PALETTE[cIdx]) return;
+    pFillRect(x, y, w, 1, cIdx);
+    pFillRect(x, y + h - 1, w, 1, cIdx);
+    pFillRect(x, y, 1, h, cIdx);
+    pFillRect(x + w - 1, y, 1, h, cIdx);
+  }
+  function pCircle(cx, cy, r, cIdx) {
+    if (!PALETTE[cIdx]) return;
+    ctx.fillStyle = PALETTE[cIdx];
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy <= r * r) {
+          ctx.fillRect((cx + dx) * SCALE, (cy + dy) * SCALE, SCALE, SCALE);
+        }
+      }
+    }
+  }
+  function pLine(x0, y0, x1, y1, cIdx) {
+    if (!PALETTE[cIdx]) return;
+    ctx.strokeStyle = PALETTE[cIdx];
+    ctx.lineWidth = SCALE;
+    ctx.beginPath();
+    ctx.moveTo(x0 * SCALE + SCALE / 2, y0 * SCALE + SCALE / 2);
+    ctx.lineTo(x1 * SCALE + SCALE / 2, y1 * SCALE + SCALE / 2);
+    ctx.stroke();
+  }
+  function drawSprite(spr, cx, cy) {
+    const ox = Math.round(cx - spr.w / 2);
+    const oy = Math.round(cy - spr.h / 2);
+    for (let y = 0; y < spr.h; y++) {
+      const row = spr.data[y];
+      for (let x = 0; x < spr.w; x++) {
+        const c = row[x];
+        if (c) {
+          ctx.fillStyle = PALETTE[c];
+          ctx.fillRect((ox + x) * SCALE, (oy + y) * SCALE, SCALE, SCALE);
+        }
+      }
+    }
+  }
+  function drawText(text, x, y, cIdx, sizePx, align = 'left') {
+    ctx.fillStyle = PALETTE[cIdx] || '#ffffff';
+    ctx.font = `800 ${sizePx}px system-ui, -apple-system, "PingFang SC", "Microsoft JhengHei", sans-serif`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    ctx.fillText(text, Math.round(x * SCALE), Math.round(y * SCALE));
+  }
+  function drawCenter(text, y, cIdx, sizePx = 22) {
+    drawText(text, 80, y, cIdx, sizePx, 'center');
+  }
+  function drawHeart(x, cIdx) {
+    pFillRect(x, 3, 7, 2, cIdx);
+    pFillRect(x + 1, 2, 2, 1, cIdx);
+    pFillRect(x + 4, 2, 2, 1, cIdx);
+    pFillRect(x + 1, 5, 5, 1, cIdx);
+    pFillRect(x + 2, 6, 3, 1, cIdx);
+    pFillRect(x + 3, 7, 1, 1, cIdx);
+  }
+  function drawBackground(w) {
+    const idx = Math.min(w - 1, 4);
+    const skies = [8, 6, 10, 3, 4];
+    pFillRect(0, 0, 160, 120, 12);
+    pFillRect(0, 100, 160, 20, 15);
+    pFillRect(116, 26, 38, 46, skies[idx]);
+    if (idx < 3) {
+      pCircle(140, 39 + idx * 8, 7, 1);
+      pCircle(136, 36 + idx * 8, 6, skies[idx]);
+      pFillRect(122, 32, 1, 1, 1);
+      pFillRect(147, 62, 1, 1, 1);
+    } else {
+      pCircle(134, idx === 3 ? 70 : 62, 9, 5);
+      pFillRect(116, 72, 38, 9, 12);
+    }
+    pDrawRect(115, 25, 40, 48, 11);
+    pFillRect(135, 26, 1, 46, 11);
+    pFillRect(116, 49, 38, 1, 11);
+    pFillRect(0, 64, 4, 44, 14);
+    pFillRect(0, 90, 54, 12, 14);
+    pFillRect(3, 84, 49, 7, 11);
+    pFillRect(3, 79, 17, 6, 1);
+  }
+  function drawEdge(cIdx) {
+    for (let i = 0; i < 3; i++) pDrawRect(i, 20 + i, 160 - i * 2, 100 - i * 2, cIdx);
+  }
+
+  function render() {
+    ctx.save();
+    if (shakeTime > 0 && shakeAmp > 0) {
+      const sx = randint(-shakeAmp, shakeAmp) * SCALE;
+      const sy = randint(-shakeAmp, shakeAmp) * SCALE;
+      ctx.translate(sx, sy);
+    }
+
+    drawBackground(wave);
+    drawSprite(sleeperSpr, bedPos.x, bedPos.y);
+
+    const t = T();
+
+    if (state === OVER) {
+      pFillRect(10, 8, 140, 104, 15);
+      pDrawRect(10, 8, 140, 104, won ? 5 : 2);
+      drawCenter(won ? t.winTitle : t.loseTitle, 15, won ? 5 : 2, 24);
+      const sec = Math.floor(survive);
+      drawCenter(t.scoreLabel(score), 38, 1, 21);
+      drawCenter(t.comboLabel(maxCombo), 55, 9, 21);
+      drawCenter(t.surviveLabel(`${two(Math.floor(sec / 60))}:${two(sec % 60)}`), 72, 7, 21);
+      if (overDelay <= 0 && Math.floor(runtime * 1000 / 400) % 2 === 0) {
+        drawCenter(t.restartHint, 93, 5, 20);
+      }
+      ctx.restore();
+      return;
+    }
+
+    if (state === MENU) {
+      pFillRect(12, 12, 136, 70, 15);
+      pDrawRect(12, 12, 136, 70, 9);
+      drawCenter(t.menuTitle, 17, 5, 25);
+      const names = [t.modeStory, t.modeEndless];
+      for (let i = 0; i < 2; i++) {
+        if (menuSel === i) pFillRect(18, 36 + i * 18, 124, 16, 8);
+        drawCenter(names[i], 39 + i * 18, menuSel === i ? 1 : 11, 20);
+      }
+      drawCenter(t.menuHint, 103, 9, 18);
+      ctx.restore();
+      return;
+    }
+
+    const blink = Math.floor(runtime * 1000 / 150) % 2 === 0;
+
+    // Items & firefly glow
+    for (const it of items) {
+      drawSprite(it.spr, it.x, it.y);
+      if (it.kind === 0) {
+        for (let i = 0; i < 6; i++) {
+          pFillRect(it.x + randint(-6, 6), it.y + randint(-6, 6), 1, 1, i % 2 === 0 ? 5 : 7);
+        }
+      }
+    }
+
+    // Mosquitoes & Boss
+    for (const m of mozzies) drawSprite(m.spr, m.x, m.y);
+    if (boss) drawSprite(boss.spr, boss.x, boss.y);
+
+    // Swatter
+    if (swatter.visible) drawSprite(swatter.img, swatter.x, swatter.y);
+
+    // Chain arcs & sparks & float texts
+    for (const a of arcs) {
+      let px = a.x0, py = a.y0;
+      for (let i = 1; i <= 4; i++) {
+        const j = i < 4 ? 5 : 0;
+        const nx = a.x0 + (a.x1 - a.x0) * i / 4 + randint(-j, j);
+        const ny = a.y0 + (a.y1 - a.y0) * i / 4 + randint(-j, j);
+        pLine(px, py, nx, ny, i % 2 === 0 ? 9 : 1);
+        px = nx; py = ny;
+      }
+    }
+    for (const p of sparks) pFillRect(p.x, p.y, 2, 2, p.life > 0.2 ? 5 : 4);
+    for (const ft of texts) drawText(ft.text, ft.x, ft.y, ft.color, 16, 'left');
+
+    if (zapping && state === PLAY) {
+      const w = 8 + hitBonus;
+      pDrawRect(swatter.x - w, swatter.y - 4 - w, w * 2, w * 2, blink ? 9 : 5);
+    }
+
+    // Top HUD
+    pFillRect(0, 0, 160, 20, 15);
+    for (let i = 0; i < 5; i++) drawHeart(2 + i * 9, i < hearts ? 2 : 12);
+    const mins = Math.floor(Math.min(waveTime, 29.9) * 2);
+    drawText(`${two((wave - 1) % 24)}:${two(mins)} W${wave}`, 56, 2, 1, 17, 'left');
+    drawText('' + score, 158, 2, 5, 17, 'right');
+
+    const col = charging > 0 ? 9 : (battery > maxBat / 2 ? 7 : (battery > maxBat / 5 ? 5 : 2));
+    pDrawRect(2, 10, 104, 8, 1);
+    pFillRect(106, 12, 2, 4, 1);
+    pFillRect(4, 12, Math.round(battery * 100 / maxBat), 4, col);
+    drawText(`${Math.round(battery)}/${maxBat}`, 111, 10, col, 16, 'left');
+
+    if (boss) {
+      pFillRect(30, 21, 100, 6, 15);
+      pFillRect(31, 22, Math.max(0, Math.floor(bossHp * 98 / bossMax)), 4, 2);
+      pDrawRect(30, 21, 100, 6, 5);
+    }
+
+    if (state === PICK) {
+      pFillRect(8, 22, 144, 96, 15);
+      pDrawRect(8, 22, 144, 96, 9);
+      drawCenter(t.pickTitle, 25, 5, 22);
+      for (let i = 0; i < 3; i++) {
+        const y = 41 + i * 25;
+        const on = i === pickSel;
+        pFillRect(16, y, 128, 22, on ? 8 : 12);
+        pDrawRect(16, y, 128, 22, on ? 5 : 11);
+        if (on) pDrawRect(17, y + 1, 126, 20, 5);
+        drawCenter(t.upgrades[choices[i]], y + 5, on ? 1 : 11, 19);
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Swatter-side mini battery bar
+    const swLeft = swatter.x - swatter.w / 2;
+    const swRight = swatter.x + swatter.w / 2;
+    const swTop = swatter.y - swatter.h / 2;
+    const bx = swRight + 1 > 155 ? swLeft - 5 : swRight + 1;
+    const bh = Math.round(battery * 14 / maxBat);
+    pDrawRect(bx, swTop, 4, 16, 1);
+    pFillRect(bx + 1, swTop + 15 - bh, 2, bh, col);
+
+    // Screen edge feedback
+    if (charging > 0) drawEdge(blink ? 9 : 8);
+    else if (hurtTime > 0 || (battery < maxBat * 0.2 && blink)) drawEdge(2);
+
+    // Arcade alert banner
+    if (bannerTime > 0) {
+      pFillRect(12, 46, 136, 18, 15);
+      pDrawRect(12, 46, 136, 18, blink ? bannerColor : 1);
+      drawCenter(banner, 50, bannerColor, 22);
+    }
+
+    if (wave === 1 && waveTime < 5) {
+      pFillRect(14, 102, 132, 14, 15);
+      drawCenter(t.tutorial, 104, 1, 18);
+    }
+    if (flash > 0) pFillRect(0, 0, 160, 120, 1);
+
+    ctx.restore();
+  }
+
+  // ---------- Main RAF Loop ----------
+  let lastTime = 0;
+  let rafId = 0;
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    const dt = Math.min(0.05, (ts - lastTime) / 1000);
+    lastTime = ts;
+    update(dt);
+    render();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('load', () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    lastTime = 0;
+    rafId = requestAnimationFrame(loop);
+  });
+})();
+</script>
+</body>
+</html>
