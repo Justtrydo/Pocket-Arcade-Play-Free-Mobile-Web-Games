@@ -609,7 +609,7 @@
       fullscreen: '⛶ Fullscreen',
       footerNote: 'Play free in your mobile or desktop browser — zero downloads.',
       footerHint: 'Powered by GitHub Pages',
-      cats: { all: 'All', arcade: 'Arcade', simulation: 'Simulation', fav: '♥ Favorites' }
+      cats: { all: 'All', arcade: 'Arcade', sports: 'Sports', simulation: 'Simulation', fav: '♥ Favorites' }
     },
     'zh-TW': {
       siteName: '口袋遊樂場',
@@ -627,7 +627,7 @@
       fullscreen: '⛶ 全螢幕',
       footerNote: '電腦與手機瀏覽器打開即玩，免下載安裝。',
       footerHint: 'GitHub Pages 免費託管',
-      cats: { all: '全部', arcade: '街機動作', simulation: '寫實模擬', fav: '♥ 我的收藏' }
+      cats: { all: '全部', arcade: '街機動作', sports: '運動競技', simulation: '寫實模擬', fav: '♥ 我的收藏' }
     },
     'zh-CN': {
       siteName: '口袋游乐场',
@@ -645,7 +645,7 @@
       fullscreen: '⛶ 全屏',
       footerNote: '电脑与手机浏览器打开即玩，免下载安装。',
       footerHint: 'GitHub Pages 免费托管',
-      cats: { all: '全部', arcade: '街机动作', simulation: '写实模拟', fav: '♥ 我的收藏' }
+      cats: { all: '全部', arcade: '街机动作', sports: '体育竞技', simulation: '写实模拟', fav: '♥ 我的收藏' }
     }
   };
 
@@ -754,7 +754,7 @@
 
   function renderCats() {
     const t = T();
-    const keys = ['all', 'arcade', 'simulation', 'fav'];
+    const keys = ['all', 'arcade', 'sports', 'simulation', 'fav'];
     catBar.innerHTML = '';
     keys.forEach((k) => {
       const b = document.createElement('button');
