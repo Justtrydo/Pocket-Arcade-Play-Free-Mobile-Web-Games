@@ -6,13 +6,37 @@
 
 window.ARCADE_GAMES = [
   {
+    id: 'smash-lah-badminton',
+    url: './games/smash-lah-badminton/index.html',
+    cover: './covers/smash-lah-badminton.jpg',
+    featured: true,
+    category: 'sports',
+    orientation: 'any',
+    badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
+    title: {
+      en: 'Smash Lah! Badminton',
+      'zh-TW': '羽球冠軍之路',
+      'zh-CN': '羽球冠军之路'
+    },
+    tagline: {
+      en: 'Climb 5 Malaysian indoor courts, unleash 3 ultimates, and beat the legendary Slipper Uncle!',
+      'zh-TW': '挑戰5座馬來西亞經典室內羽球館，施展3大必殺技，擊敗穿拖鞋的隱世大叔！',
+      'zh-CN': '挑战5座马来西亚经典室内羽球馆，施展3大必杀技，击败穿拖鞋的隐世大叔！'
+    },
+    tags: {
+      en: ['Sports', 'Pixel Art', 'Boss Fight'],
+      'zh-TW': ['羽球', '像素', 'Boss戰'],
+      'zh-CN': ['羽球', '像素', 'Boss战']
+    }
+  },
+  {
     id: 'midnight-swatter',
     url: './games/midnight-swatter/index.html',
     cover: './covers/midnight-swatter.jpg',
-    featured: true,
+    featured: false,
     category: 'arcade',
     orientation: 'any',
-    badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
+    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
     title: {
       en: 'Midnight Swatter',
       'zh-TW': '深夜電蚊拍',
