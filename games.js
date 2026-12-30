@@ -6,13 +6,37 @@
 
 window.ARCADE_GAMES = [
   {
+    id: 'late-lah-malaysia',
+    url: './games/late-lah-malaysia/index.html',
+    cover: './covers/late-lah-malaysia.jpg',
+    featured: true,
+    category: 'arcade',
+    orientation: 'any',
+    badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
+    title: {
+      en: 'Late Lah! — Malaysia Rush',
+      'zh-TW': '要遲到了啦！— 馬來西亞趕課大作戰',
+      'zh-CN': '要迟到了啦！— 马来西亚赶课大作战'
+    },
+    tagline: {
+      en: 'WASD rush from Secondary School → 17yo JPJ Test (Bukit & Parking) → University → Working Life jam!',
+      'zh-TW': '用WASD從中學一路衝刺：17歲JPJ考車（上坡起步/停車）→ 大學 → 社會上班大塞車與TNG收費站！',
+      'zh-CN': '用WASD从中学一路冲刺：17岁JPJ考车（上坡起步/停车）→ 大学 → 社会上班大堵车与TNG收费站！'
+    },
+    tags: {
+      en: ['Arcade', 'WASD', 'JPJ Test'],
+      'zh-TW': ['街機', 'WASD', 'JPJ考車'],
+      'zh-CN': ['街机', 'WASD', 'JPJ考车']
+    }
+  },
+  {
     id: 'smash-lah-badminton',
     url: './games/smash-lah-badminton/index.html',
     cover: './covers/smash-lah-badminton.jpg',
-    featured: true,
+    featured: false,
     category: 'sports',
     orientation: 'any',
-    badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
+    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
     title: {
       en: 'Smash Lah! Badminton',
       'zh-TW': '羽球冠軍之路',
