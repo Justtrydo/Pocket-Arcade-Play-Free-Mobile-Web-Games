@@ -1,0 +1,1758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Late Lah! — Malaysia School, JPJ, Uni & Work Rush</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #0b1120;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --yellow: #fff609;
+    --teal: #249ca3;
+    --green: #78dc52;
+    --orange: #ff8135;
+    --red: #ff2121;
+    --cyan: #87f2ff;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", "Segoe UI", "PingFang SC", "Microsoft JhengHei", system-ui, sans-serif;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  /* Top compact bar */
+  .topbar {
+    flex: 0 0 auto;
+    background: #0b1120;
+    border-bottom: 2px solid #1f2937;
+    padding: 6px 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    min-height: 44px;
+    z-index: 20;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .brand-badge {
+    background: var(--yellow); color: #0f172a;
+    font-weight: 900; font-size: 11px; letter-spacing: 0.4px;
+    padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+  }
+  .brand-title {
+    font-weight: 800; font-size: 14px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .top-actions {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  }
+  .top-pill {
+    background: #1e293b; color: #f8fafc;
+    border: 1px solid #334155; border-radius: 8px;
+    padding: 4px 8px; font-size: 12px; font-weight: 700;
+    cursor: pointer; height: 30px; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .top-pill:hover { border-color: var(--yellow); }
+  select.top-pill { padding-right: 6px; outline: none; }
+
+  /* Main stage wrapper */
+  .stage-wrap {
+    flex: 1 1 auto;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px; gap: 8px; position: relative; overflow: hidden;
+  }
+  .cabinet {
+    position: relative;
+    width: 100%; max-width: 780px;
+    aspect-ratio: 3 / 2;
+    max-height: calc(100vh - 228px);
+    background: #000;
+    border: 4px solid #334155;
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,246,9,0.12);
+    overflow: hidden;
+  }
+  canvas#game {
+    width: 100%; height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Overlay screens inside cabinet */
+  .overlay {
+    position: absolute; inset: 0;
+    background: rgba(11, 17, 32, 0.9);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px; text-align: center; overflow-y: auto; z-index: 10;
+  }
+  .overlay.show { display: flex; }
+  .panel {
+    width: 100%; max-width: 640px;
+    background: #131d33;
+    border: 2px solid var(--yellow);
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.6);
+  }
+  .ov-title {
+    margin: 0 0 4px; font-size: clamp(18px, 3.8vw, 28px); font-weight: 900;
+    color: var(--yellow); letter-spacing: 0.5px;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .ov-sub {
+    margin: 0 0 12px; font-size: clamp(11px, 2vw, 13px); color: var(--cyan); font-weight: 600;
+  }
+  .btn-row {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px;
+  }
+  .btn {
+    border: 2px solid #475569; background: #1e293b; color: #fff;
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 800;
+    cursor: pointer; transition: transform 0.08s ease, border-color 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--yellow); transform: translateY(-1px); }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: #2563eb; border-color: #60a5fa; color: #fff; }
+  .btn-gold { background: var(--yellow); border-color: #fff; color: #0f172a; }
+  .btn-teal { background: var(--teal); border-color: var(--cyan); color: #041016; }
+  .btn-orange { background: var(--orange); border-color: #ffd1a6; color: #160902; }
+
+  /* Stage cards grid inside Hub */
+  .stage-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin: 10px 0; text-align: left;
+  }
+  @media (max-width: 520px) { .stage-grid { grid-template-columns: 1fr; } }
+  .stage-card {
+    background: #0f172a; border: 2px solid #334155; border-radius: 9px;
+    padding: 9px 11px; display: flex; flex-direction: column; gap: 4px;
+    cursor: pointer; position: relative;
+  }
+  .stage-card:hover:not(.locked) { border-color: var(--yellow); }
+  .stage-card.locked { opacity: 0.6; cursor: not-allowed; }
+  .stage-card.cleared { border-color: var(--green); }
+  .stage-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 13px; font-weight: 800; color: #fff;
+  }
+  .stage-tag {
+    font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;
+    background: #334155; color: #e2e8f0; white-space: nowrap;
+  }
+  .stage-tag.pass { background: var(--green); color: #052e16; }
+  .stage-tag.lock { background: #475569; color: #cbd5e1; }
+  .stage-tag.jpj { background: var(--orange); color: #1e0b00; }
+  .stage-desc { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+  /* Shop grid */
+  .shop-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin: 10px 0; text-align: left;
+  }
+  @media (max-width: 520px) { .shop-grid { grid-template-columns: 1fr; } }
+  .shop-item {
+    background: #0f172a; border: 2px solid #334155; border-radius: 9px;
+    padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+  .shop-item.owned { border-color: var(--teal); }
+  .shop-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 800; }
+  .shop-sub { font-size: 11px; color: var(--muted); }
+
+  /* Stats strip inside Hub */
+  .stats-strip {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+    margin-bottom: 8px; font-size: 12px; font-weight: 800;
+  }
+  .stat-chip {
+    background: #0f172a; border: 1px solid #334155; border-radius: 6px;
+    padding: 4px 9px; color: #f8fafc;
+  }
+  .stat-chip.rm { color: var(--yellow); border-color: rgba(255,246,9,0.4); }
+  .stat-chip.lic { color: var(--green); border-color: rgba(120,220,82,0.4); }
+
+  /* Bottom WASD Controller Bar (PC hint + Touch D-pad) */
+  .controls-bar {
+    flex: 0 0 auto;
+    width: 100%; max-width: 780px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 2px 6px 10px;
+  }
+  .wasd-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(2, 40px);
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .key-btn {
+    border: 2px solid #475569; background: #1e293b; color: #f8fafc;
+    border-radius: 10px; font-size: 17px; font-weight: 900;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    line-height: 1; cursor: pointer; touch-action: none;
+    box-shadow: 0 3px 0 #0b1120;
+  }
+  .key-btn span { font-size: 9px; color: #94a3b8; font-weight: 700; margin-top: 2px; }
+  .key-btn.active {
+    background: var(--yellow); color: #0f172a; border-color: #fff;
+    transform: translateY(2px); box-shadow: 0 1px 0 #0b1120;
+  }
+  .key-btn.active span { color: #0f172a; }
+  .key-w { grid-column: 2; grid-row: 1; }
+  .key-a { grid-column: 1; grid-row: 2; }
+  .key-s { grid-column: 2; grid-row: 2; }
+  .key-d { grid-column: 3; grid-row: 2; }
+
+  .hint-box {
+    flex: 1; min-width: 0;
+    background: #111827; border: 1px solid #334155; border-radius: 10px;
+    padding: 8px 12px; font-size: 12px; color: #cbd5e1; line-height: 1.4;
+  }
+  .hint-box strong { color: var(--yellow); }
+  .right-quick {
+    display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+  }
+
+  @media (max-height: 620px) {
+    .cabinet { max-height: calc(100vh - 170px); }
+    .wasd-pad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 40px); }
+  }
+  @media (max-width: 560px) {
+    .hint-box { display: none; }
+    .controls-bar { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-badge">WASD</span>
+    <span class="brand-title" id="uiTopTitle">Late Lah! — Malaysia Rush</span>
+  </div>
+  <div class="top-actions">
+    <button class="top-pill" id="btnAudio" type="button" aria-label="Toggle Sound">SFX ON</button>
+    <button class="top-pill" id="btnHub" type="button">Menu</button>
+    <select class="top-pill" id="langSelect" aria-label="Language">
+      <option value="en">English</option>
+      <option value="zh-TW">繁體中文</option>
+      <option value="zh-CN">简体中文</option>
+      <option value="my-zh">马来西亚中文</option>
+      <option value="my-en">Malaysian English</option>
+    </select>
+  </div>
+</header>
+
+<main class="stage-wrap">
+  <div class="cabinet" id="cabinet">
+    <canvas id="game" width="240" height="160"></canvas>
+
+    <!-- TITLE SCREEN -->
+    <div class="overlay show" id="ovTitle">
+      <div class="panel">
+        <h1 class="ov-title" id="tMainTitle">LATE LAH!</h1>
+        <p class="ov-sub" id="tMainSub">Woke up late! Rush School → JPJ Test → Uni → Work</p>
+        <div class="stats-strip">
+          <span class="stat-chip rm" id="tControlsChip">Controls: W A S D (Arrows)</span>
+          <span class="stat-chip" id="tStyleChip">Retro 16-bit Arcade</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="btnStart" type="button">▶ START GAME</button>
+          <button class="btn btn-teal" id="btnTitleLang" type="button">LANG: English</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUB / STAGE SELECT -->
+    <div class="overlay" id="ovHub">
+      <div class="panel">
+        <h2 class="ov-title" id="tHubTitle">LIFE STAGE SELECT</h2>
+        <div class="stats-strip">
+          <span class="stat-chip rm" id="hudRM">RM 0</span>
+          <span class="stat-chip" id="hudAge">Age 13</span>
+          <span class="stat-chip" id="hudVehicle">Walk</span>
+          <span class="stat-chip lic" id="hudLic">No License</span>
+        </div>
+        <div class="stage-grid" id="stageGrid"></div>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="btnOpenShop" type="button">Upgrade Shop (RM)</button>
+          <button class="btn" id="btnBackTitle" type="button">Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPGRADE SHOP -->
+    <div class="overlay" id="ovShop">
+      <div class="panel">
+        <h2 class="ov-title" id="tShopTitle">UPGRADE SHOP</h2>
+        <div class="stats-strip">
+          <span class="stat-chip rm" id="shopRM">RM 0</span>
+          <span class="stat-chip" id="shopVeh">Walk</span>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnCloseShop" type="button">Back to Stages</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESULT OVERLAY (WIN / LOSE / JPJ) -->
+    <div class="overlay" id="ovResult">
+      <div class="panel">
+        <h2 class="ov-title" id="resTitle">ON TIME!</h2>
+        <p class="ov-sub" id="resSub"></p>
+        <div class="stats-strip" id="resStats"></div>
+        <div class="btn-row">
+          <button class="btn btn-gold" id="btnResRetry" type="button">Play Again</button>
+          <button class="btn btn-teal" id="btnResHub" type="button">Stages & Shop</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WASD Touch + Hint Bar -->
+  <div class="controls-bar">
+    <div class="wasd-pad" id="wasdPad">
+      <button class="key-btn key-w" data-key="w" type="button">W<span id="lblW">UP</span></button>
+      <button class="key-btn key-a" data-key="a" type="button">A<span id="lblA">BRK</span></button>
+      <button class="key-btn key-s" data-key="s" type="button">S<span id="lblS">DN</span></button>
+      <button class="key-btn key-d" data-key="d" type="button">D<span id="lblD">GO</span></button>
+    </div>
+    <div class="hint-box" id="hintBox">
+      <strong>Road Rush:</strong> W/S switch lanes, D dash/accelerate, A brake.<br>
+      <strong>JPJ Driving Test:</strong> W gas, S brake/reverse, A/D steer left/right.
+    </div>
+    <div class="right-quick">
+      <button class="btn" id="btnQuickRestart" type="button">↻ Restart</button>
+      <button class="btn btn-teal" id="btnQuickShop" type="button">RM Shop</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== EXACT MAKECODE ARCADE 16-COLOR PALETTE ====================
+  const PAL = {
+    0: null,
+    1: '#ffffff', // white
+    2: '#ff2121', // red
+    3: '#ff93c4', // pink
+    4: '#ff8135', // orange
+    5: '#fff609', // yellow
+    6: '#249ca3', // teal
+    7: '#78dc52', // green
+    8: '#003fad', // blue
+    9: '#87f2ff', // cyan
+    10: '#8e2ec4', // purple
+    11: '#a4839f', // lavender grey
+    12: '#5c406c', // dark purple grey
+    13: '#e5cdc4', // peach
+    14: '#91463d', // brown
+    15: '#000000'  // black
+  };
+
+  // Virtual Arcade Canvas (240x160 = crisp 3:2 retro pixel art)
+  const W = 240, H = 160;
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  // ==================== 5 LANGUAGES (LOCKED ORDER) ====================
+  const LANGS = ['en', 'zh-TW', 'zh-CN', 'my-zh', 'my-en'];
+  const LANG_NAME = {
+    'en': 'English',
+    'zh-TW': '繁體中文',
+    'zh-CN': '简体中文',
+    'my-zh': '马来西亚中文',
+    'my-en': 'Malaysian English'
+  };
+
+  const I18N = {
+    en: {
+      topTitle: 'Late Lah! — Malaysia Rush',
+      mainTitle: 'LATE LAH!',
+      mainSub: 'Rush School → 17yo JPJ Test → University → Work!',
+      controlsChip: 'Controls: W A S D (Arrows)',
+      styleChip: 'Retro 16-bit Arcade',
+      start: '▶ START GAME',
+      menu: 'Menu',
+      hubTitle: 'LIFE STAGES',
+      shopTitle: 'UPGRADE SHOP',
+      openShop: 'Upgrade Shop (RM)',
+      backStages: 'Back to Stages',
+      titleBtn: 'Title',
+      restart: '↻ Restart',
+      shopShort: 'RM Shop',
+      age: (a) => `Age ${a}`,
+      noLic: 'No License',
+      pLic: 'P-License ✓',
+      cleared: 'CLEARED',
+      locked: 'LOCKED',
+      play: 'PLAY',
+      testFee: 'TEST',
+      sfxOn: 'SFX ON',
+      sfxOff: 'SFX OFF',
+      hintHtml: '<strong>Rush:</strong> W/S lane, D gas/dash, A brake.<br><strong>JPJ Test:</strong> W gas, S reverse/brake, A/D steer.',
+      lbl: { w: 'UP', s: 'DN', a: 'BRK', d: 'GO' },
+      lblJpj: { w: 'GAS', s: 'REV', a: 'L', d: 'R' },
+      vehicles: { walk: 'Walk', bike: 'Bicycle', moto: 'Kapchai', car: 'Myvi' },
+      stages: {
+        school: { name: '1. Secondary School', sub: 'EASY · 07:30 AM Assembly. Dodge puddles, cones & stray dogs!' },
+        jpj: { name: '2. JPJ Driving Test', sub: 'AGE 17 · Bukit hill start, Side Parking & 3-Point Turn! Pass for P-License.' },
+        uni: { name: '3. University', sub: 'NORMAL · 08:00 AM Lecture. Faster traffic, speed bumps & campus crowd!' },
+        work: { name: '4. Working Life', sub: 'HARD · 09:00 AM Punch Card. Heavy jam, RFID/TNG toll & rain floods!' }
+      },
+      unlockJpj: 'Clear School once or save RM 50',
+      unlockUni: 'Pass JPJ Test (Age 17) first!',
+      unlockWork: 'Clear University first!',
+      shop: {
+        bike: { name: 'Bicycle', desc: 'Faster commute than walking' },
+        moto: { name: 'Kapchai Moto', desc: 'Nimble speed & sharper lane turns' },
+        car: { name: 'Perodua Myvi', desc: 'King of road! Shields dogs & puddles' },
+        speed: { name: 'Shoes / Tires', desc: 'Higher top speed & boost power' },
+        time: { name: 'Better Alarm', desc: '+8s extra morning buffer per level' },
+        magnet: { name: 'Kopi Magnet', desc: 'Pull nearby RM notes wider' }
+      },
+      owned: 'OWNED', equip: 'EQUIPPED', buy: 'BUY', max: 'MAX',
+      jpjPart: ['PART 1: BUKIT (Stop in yellow box!)', 'PART 2: SIDE PARKING (Park in box!)', 'PART 3: 3-POINT TURN (Turn & exit!)'],
+      jpjHint: ['Hold W to climb, do NOT roll back!', 'A/D steer, S reverse into green box', 'Reverse & swing car to face RIGHT exit!'],
+      jpjPass: 'JPJ PASSED! P-LICENSE!',
+      jpjFail: 'JPJ FAILED!',
+      winTitle: 'ON TIME! SAFE!',
+      loseTitle: 'ALAMAK, LATE!',
+      reward: 'Earned',
+      timeLeft: 'Time Left',
+      score: 'JPJ Score',
+      retry: 'Play Again',
+      stagesShop: 'Stages & Shop',
+      unlockedUniMsg: 'University Stage UNLOCKED!',
+      unlockedWorkMsg: 'Working Life Stage UNLOCKED!',
+      tollAlert: 'TOLL -RM3!'
+    },
+    'zh-TW': {
+      topTitle: '要遲到了啦！— 馬來西亞趕課大作戰',
+      mainTitle: 'LATE LAH!',
+      mainSub: '中學 → 17歲 JPJ 考車 → 大學 → 社會上班！',
+      controlsChip: '操作：W A S D（支援方向鍵）',
+      styleChip: '復古 16-bit 像素街機',
+      start: '▶ 開始遊戲',
+      menu: '主選單',
+      hubTitle: '人生關卡選擇',
+      shopTitle: 'RM 升級商店',
+      openShop: '升級商店 (RM)',
+      backStages: '返回關卡',
+      titleBtn: '首頁',
+      restart: '↻ 重開',
+      shopShort: '商店',
+      age: (a) => `${a} 歲`,
+      noLic: '未考駕照',
+      pLic: 'P牌 ✓',
+      cleared: '已通關',
+      locked: '未解鎖',
+      play: '開始',
+      testFee: '考場',
+      sfxOn: '音效開',
+      sfxOff: '音效關',
+      hintHtml: '<strong>趕路：</strong>W/S 換道，D 加速衝刺，A 煞車減速。<br><strong>JPJ 考車：</strong>W 油門，S 倒車/煞車，A/D 轉向。',
+      lbl: { w: '上', s: '下', a: '煞車', d: '衝' },
+      lblJpj: { w: '油門', s: '倒車', a: '左', d: '右' },
+      vehicles: { walk: '走路', bike: '腳踏車', moto: '摩多', car: 'Myvi' },
+      stages: {
+        school: { name: '1. 中學篇', sub: '簡單 · 07:30 趕周會。躲水窪、雪糕筒與野狗！' },
+        jpj: { name: '2. JPJ 考車關', sub: '17歲 · 上坡起步、側方停車、3點掉頭！過關拿 P 牌。' },
+        uni: { name: '3. 大學篇', sub: '普通 · 08:00 點名。車流變快、減速帶與校門口人潮！' },
+        work: { name: '4. 社會篇', sub: '困難 · 09:00 打卡。大塞車、TNG/RFID 收費站與暴雨積水！' }
+      },
+      unlockJpj: '通關中學一次或存滿 RM 50',
+      unlockUni: '請先通過 17歲 JPJ 考車！',
+      unlockWork: '請先通關大學篇！',
+      shop: {
+        bike: { name: '腳踏車', desc: '比走路快很多，省力又靈活' },
+        moto: { name: 'Kapchai 摩多', desc: '速度飛快，鑽車縫超順' },
+        car: { name: 'Perodua Myvi', desc: '國民神車！免疫水窪與野狗' },
+        speed: { name: '跑鞋 / 輪胎升級', desc: '提升最高速度與衝刺力' },
+        time: { name: '強化鬧鐘', desc: '每級多 +8 秒早上緩衝時間' },
+        magnet: { name: 'Kopi 吸金磁鐵', desc: '自動吸取更大範圍的 RM 鈔票' }
+      },
+      owned: '已擁有', equip: '使用中', buy: '購買', max: '滿級',
+      jpjPart: ['第1關：BUKIT 上坡起步 (停進黃格)', '第2關：側方停車 (停進綠格)', '第3關：三點掉頭 (掉頭開出右門)'],
+      jpjHint: ['按住 W 衝上坡，千萬別溜後！', 'A/D 轉向，S 倒車進停車格', '倒車轉彎，讓車頭朝右邊出口！'],
+      jpjPass: 'JPJ 過關！拿到 P 牌！',
+      jpjFail: 'JPJ 不及格！再考一次',
+      winTitle: '準時抵達！平安！',
+      loseTitle: '完蛋啦，遲到了！',
+      reward: '獲得',
+      timeLeft: '剩餘時間',
+      score: '考官分數',
+      retry: '再玩一次',
+      stagesShop: '關卡與商店',
+      unlockedUniMsg: '大學篇已解鎖！',
+      unlockedWorkMsg: '社會篇已解鎖！',
+      tollAlert: '過路費 -RM3!'
+    },
+    'zh-CN': {
+      topTitle: '要迟到了啦！— 马来西亚赶课大作战',
+      mainTitle: 'LATE LAH!',
+      mainSub: '中学 → 17岁 JPJ 考车 → 大学 → 社会上班！',
+      controlsChip: '操作：W A S D（支持方向键）',
+      styleChip: '复古 16-bit 像素街机',
+      start: '▶ 开始游戏',
+      menu: '菜单',
+      hubTitle: '人生关卡选择',
+      shopTitle: 'RM 升级商店',
+      openShop: '升级商店 (RM)',
+      backStages: '返回关卡',
+      titleBtn: '首页',
+      restart: '↻ 重开',
+      shopShort: '商店',
+      age: (a) => `${a} 岁`,
+      noLic: '未考驾照',
+      pLic: 'P牌 ✓',
+      cleared: '已通关',
+      locked: '未解锁',
+      play: '开始',
+      testFee: '考场',
+      sfxOn: '音效开',
+      sfxOff: '音效关',
+      hintHtml: '<strong>赶路：</strong>W/S 换道，D 加速冲刺，A 刹车减速。<br><strong>JPJ 考车：</strong>W 油门，S 倒车/刹车，A/D 转向。',
+      lbl: { w: '上', s: '下', a: '刹车', d: '冲' },
+      lblJpj: { w: '油门', s: '倒车', a: '左', d: '右' },
+      vehicles: { walk: '走路', bike: '自行车', moto: '摩托', car: 'Myvi' },
+      stages: {
+        school: { name: '1. 中学篇', sub: '简单 · 07:30 赶周会。躲水洼、雪糕筒和野狗！' },
+        jpj: { name: '2. JPJ 考车关', sub: '17岁 · 上坡起步、侧方停车、3点掉头！过关拿 P 牌。' },
+        uni: { name: '3. 大学篇', sub: '普通 · 08:00 点名。车流变快、减速带和校门口人潮！' },
+        work: { name: '4. 社会篇', sub: '困难 · 09:00 打卡。大堵车、TNG/RFID 收费站与暴雨积水！' }
+      },
+      unlockJpj: '通关中学一次或攒够 RM 50',
+      unlockUni: '请先通过 17岁 JPJ 考车！',
+      unlockWork: '请先通关大学篇！',
+      shop: {
+        bike: { name: '自行车', desc: '比走路快很多，省力又灵活' },
+        moto: { name: 'Kapchai 摩托', desc: '速度飞快，钻车缝超顺' },
+        car: { name: 'Perodua Myvi', desc: '国民神车！免疫水洼与野狗' },
+        speed: { name: '跑鞋 / 轮胎升级', desc: '提升最高速度与冲刺力' },
+        time: { name: '强化闹钟', desc: '每级多 +8 秒早上缓冲时间' },
+        magnet: { name: 'Kopi 吸金磁铁', desc: '自动吸取更大范围的 RM 钞票' }
+      },
+      owned: '已拥有', equip: '使用中', buy: '购买', max: '满级',
+      jpjPart: ['第1关：BUKIT 上坡起步 (停进黄格)', '第2关：侧方停车 (停进绿格)', '第3关：三点掉头 (掉头开出右门)'],
+      jpjHint: ['按住 W 冲上坡，千万别溜车！', 'A/D 转向，S 倒车进车位', '倒车转弯，让车头朝右边出口！'],
+      jpjPass: 'JPJ 过关！拿到 P 牌！',
+      jpjFail: 'JPJ 不及格！再考一次',
+      winTitle: '准时抵达！安全！',
+      loseTitle: '完蛋啦，迟到了！',
+      reward: '获得',
+      timeLeft: '剩余时间',
+      score: '考官分数',
+      retry: '再玩一次',
+      stagesShop: '关卡与商店',
+      unlockedUniMsg: '大学篇已解锁！',
+      unlockedWorkMsg: '社会篇已解锁！',
+      tollAlert: '过路费 -RM3!'
+    },
+    'my-zh': {
+      topTitle: 'Alamak 要迟到了啦！— 大马赶课记',
+      mainTitle: 'LATE LAH!',
+      mainSub: '中学赶周会 → 17岁考JPJ → 大学 → 打工塞车！',
+      controlsChip: '操作：W A S D（方向键也可以）',
+      styleChip: 'Arcade 像素复古风',
+      start: '▶ 开跑啦',
+      menu: '大厅',
+      hubTitle: '选关卡啦',
+      shopTitle: 'RM 升级店',
+      openShop: '去 Upgrade (RM)',
+      backStages: '回关卡',
+      titleBtn: '首页',
+      restart: '↻ 再来',
+      shopShort: 'Shop',
+      age: (a) => `${a} 岁`,
+      noLic: '没 Lesen',
+      pLic: 'P 牌 ✓',
+      cleared: '稳稳过',
+      locked: '锁着',
+      play: '冲!',
+      testFee: '考车',
+      sfxOn: 'SFX开',
+      sfxOff: '静音',
+      hintHtml: '<strong>赶路：</strong>W/S 换 lane，D 踩油冲，A 煞车。<br><strong>JPJ 考车：</strong>W 油门，S reverse/煞车，A/D 转盘。',
+      lbl: { w: '上', s: '下', a: 'Brake', d: 'Gas' },
+      lblJpj: { w: 'Gas', s: 'Rev', a: '左', d: '右' },
+      vehicles: { walk: '走路', bike: '脚车', moto: 'Motor', car: 'Myvi' },
+      stages: {
+        school: { name: '1. 中学 (Form 1-5)', sub: 'Easy · 07:30 周会要关门了！闪水沟、雪糕筒跟野狗。' },
+        jpj: { name: '2. JPJ 考车关', sub: '17岁 · Bukit 上坡、Side Parking、3-Point Turn，过了拿 P 牌！' },
+        uni: { name: '3. 大学篇', sub: 'Normal · 08:00 Lecture。多车又多学生过马路，快点！' },
+        work: { name: '4. 社会打工篇', sub: 'Hard · 09:00 Punch Card。Federal Highway 大塞车 + Toll 扣钱！' }
+      },
+      unlockJpj: '先过中学 1 次或存够 RM 50',
+      unlockUni: '先考过 17岁 JPJ 拿到 P 牌啦！',
+      unlockWork: '先过大学篇才能出来做工！',
+      shop: {
+        bike: { name: '脚车', desc: '不用走到脚软，快很多' },
+        moto: { name: 'Kapchai Motor', desc: '大马神技：塞车照样钻！' },
+        car: { name: 'Myvi (国民神车)', desc: '稳到爆！不怕水沟跟野狗' },
+        speed: { name: '鞋底 / Tayar 升级', desc: 'Top Speed 加更高，冲更快' },
+        time: { name: '超级闹钟', desc: '每级多给 +8 秒，没酱容易迟到' },
+        magnet: { name: 'Kopi 吸钱磁铁', desc: '经过旁边的 RM 自动吸过来' }
+      },
+      owned: '有了', equip: '用着', buy: '买', max: 'MAX',
+      jpjPart: ['第1关：BUKIT 上坡 (停黄格!)', '第2关：SIDE PARKING (停青格!)', '第3关：3-POINT TURN (掉头出右门!)'],
+      jpjHint: ['按死 W 上坡，千万不要溜车!', 'A/D 转盘，S 倒进格仔里面', '掉头过后开去右边 EXIT 门!'],
+      jpjPass: '考过了！拿到 P 牌啦！',
+      jpjFail: 'Fail 了啦！JPJ 要你重考',
+      winTitle: 'Steady！准时到！',
+      loseTitle: 'Alamak！迟到了啦！',
+      reward: '赚到',
+      timeLeft: '剩时间',
+      score: 'JPJ 分数',
+      retry: '再试一次',
+      stagesShop: '关卡 & Shop',
+      unlockedUniMsg: '大学篇 Unlock 了！',
+      unlockedWorkMsg: '社会篇 Unlock 了！',
+      tollAlert: 'Toll -RM3!'
+    },
+    'my-en': {
+      topTitle: 'Alamak! Late Lah! — Malaysia Rush',
+      mainTitle: 'LATE LAH!',
+      mainSub: 'School → 17yo JPJ Test → Uni → Working Jam!',
+      controlsChip: 'Controls: W A S D (Arrows ok)',
+      styleChip: 'Retro Arcade Vibes',
+      start: '▶ JOM PLAY',
+      menu: 'Lobby',
+      hubTitle: 'CHOOSE STAGE',
+      shopTitle: 'RM UPGRADE SHOP',
+      openShop: 'Upgrade Shop (RM)',
+      backStages: 'Back to Stages',
+      titleBtn: 'Home',
+      restart: '↻ Retry',
+      shopShort: 'Shop',
+      age: (a) => `${a}yo`,
+      noLic: 'No Lesen',
+      pLic: 'P-Lesen ✓',
+      cleared: 'STEADY',
+      locked: 'LOCKED',
+      play: 'GO!',
+      testFee: 'JPJ',
+      sfxOn: 'SFX ON',
+      sfxOff: 'MUTED',
+      hintHtml: '<strong>Rush:</strong> W/S switch lane, D tekan gas, A brake.<br><strong>JPJ Test:</strong> W gas, S reverse, A/D steer.',
+      lbl: { w: 'UP', s: 'DN', a: 'BRK', d: 'GAS' },
+      lblJpj: { w: 'GAS', s: 'REV', a: 'L', d: 'R' },
+      vehicles: { walk: 'Walk', bike: 'Bicycle', moto: 'Kapchai', car: 'Myvi' },
+      stages: {
+        school: { name: '1. SMK School', sub: 'EASY · 07:30 AM Assembly! Dodge puddles, cones & anjing.' },
+        jpj: { name: '2. JPJ Driving Test', sub: 'AGE 17 · Bukit, Side Parking & 3-Point Turn. Pass to get P-Lesen!' },
+        uni: { name: '3. University', sub: 'NORMAL · 08:00 AM Lecture! More cars & speed bumps lah.' },
+        work: { name: '4. Working Life', sub: 'HARD · 09:00 AM Punch Card! Jam kaw-kaw, Toll & heavy rain!' }
+      },
+      unlockJpj: 'Clear SMK once or save RM 50',
+      unlockUni: 'Pass 17yo JPJ Test first lah!',
+      unlockWork: 'Clear University first!',
+      shop: {
+        bike: { name: 'Bicycle', desc: 'Faster than walking lah' },
+        moto: { name: 'Kapchai Moto', desc: 'Can cilok jam like a pro!' },
+        car: { name: 'Myvi King', desc: 'Confirm steady! Blocks puddles & dogs' },
+        speed: { name: 'Kasut / Tayar', desc: 'More speed & pickup power' },
+        time: { name: 'Kuat Alarm', desc: '+8s extra morning buffer per level' },
+        magnet: { name: 'Kopi Magnet', desc: 'Suck nearby RM notes automatically' }
+      },
+      owned: 'GOT', equip: 'USING', buy: 'BUY', max: 'MAX',
+      jpjPart: ['PART 1: BUKIT (Stop yellow box!)', 'PART 2: SIDE PARKING (Green box!)', 'PART 3: 3-POINT TURN (Exit right!)'],
+      jpjHint: ['Tekan W to go up, don\'t roll back!', 'A/D steer, S reverse into parking', 'Turn around & drive out EXIT gate!'],
+      jpjPass: 'POWER! JPJ PASSED!',
+      jpjFail: 'ALAMAK, JPJ FAIL!',
+      winTitle: 'STEADY! ON TIME!',
+      loseTitle: 'ALAMAK, LATE ALREADY!',
+      reward: 'Earned',
+      timeLeft: 'Time Left',
+      score: 'JPJ Score',
+      retry: 'Try Again',
+      stagesShop: 'Stages & Shop',
+      unlockedUniMsg: 'Uni Stage UNLOCKED lah!',
+      unlockedWorkMsg: 'Working Life UNLOCKED!',
+      tollAlert: 'Toll -RM3!'
+    }
+  };
+
+  let langIdx = 0;
+  let lang = 'en';
+  const T = () => I18N[lang] || I18N.en;
+
+  // ==================== WEB AUDIO 8-BIT SFX ====================
+  let audioCtx = null;
+  let sfxOn = true;
+  function unlockAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function beep(f1, f2, dur = 0.08, type = 'square', vol = 0.07) {
+    if (!sfxOn || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f1, now);
+      if (f2 && f2 !== f1) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+      g.gain.setValueAtTime(vol, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur + 0.01);
+    } catch (_) {}
+  }
+  const sfxCoin = () => { beep(880, 1320, 0.09, 'square', 0.06); };
+  const sfxBoost = () => { beep(440, 990, 0.14, 'triangle', 0.09); };
+  const sfxBonk = () => { beep(190, 70, 0.16, 'sawtooth', 0.09); };
+  const sfxWarn = () => { beep(640, 520, 0.08, 'square', 0.05); };
+  const sfxWin = () => {
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, f, 0.12, 'square', 0.07), i * 85));
+  };
+  const sfxLose = () => {
+    [330, 294, 247, 196].forEach((f, i) => setTimeout(() => beep(f, f, 0.15, 'sawtooth', 0.07), i * 110));
+  };
+
+  // ==================== SAVE STATE ====================
+  const SAVE_KEY = 'late_lah_malaysia_v1';
+  const defaultSave = () => ({
+    rm: 0,
+    age: 13,
+    vehicle: 'walk', // walk | bike | moto | car
+    ownedVeh: { walk: true, bike: false, moto: false, car: false },
+    speedLv: 0,   // max 4
+    timeLv: 0,    // max 4
+    magnetLv: 0,  // max 3
+    clearedSchool: false,
+    passedJpj: false,
+    clearedUni: false,
+    clearedWork: false,
+    lang: 'en'
+  });
+  let save = defaultSave();
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        save = Object.assign(defaultSave(), parsed);
+        save.ownedVeh = Object.assign({ walk: true, bike: false, moto: false, car: false }, parsed.ownedVeh || {});
+        if (LANGS.includes(save.lang)) { lang = save.lang; langIdx = LANGS.indexOf(lang); }
+      }
+    } catch (_) {}
+  }
+  function persist() {
+    save.lang = lang;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) {}
+  }
+  loadSave();
+
+  // ==================== INPUT (WASD PRIMARY + ARROWS + TOUCH) ====================
+  const keys = { w: false, a: false, s: false, d: false };
+  function setKey(k, down) {
+    if (!(k in keys)) return;
+    keys[k] = down;
+    const btn = document.querySelector(`.key-btn[data-key="${k}"]`);
+    if (btn) btn.classList.toggle('active', down);
+  }
+  window.addEventListener('keydown', (e) => {
+    const code = e.key.toLowerCase();
+    if (code === 'w' || e.key === 'ArrowUp') { setKey('w', true); e.preventDefault(); unlockAudio(); }
+    if (code === 's' || e.key === 'ArrowDown') { setKey('s', true); e.preventDefault(); unlockAudio(); }
+    if (code === 'a' || e.key === 'ArrowLeft') { setKey('a', true); e.preventDefault(); unlockAudio(); }
+    if (code === 'd' || e.key === 'ArrowRight') { setKey('d', true); e.preventDefault(); unlockAudio(); }
+  }, { passive: false });
+  window.addEventListener('keyup', (e) => {
+    const code = e.key.toLowerCase();
+    if (code === 'w' || e.key === 'ArrowUp') setKey('w', false);
+    if (code === 's' || e.key === 'ArrowDown') setKey('s', false);
+    if (code === 'a' || e.key === 'ArrowLeft') setKey('a', false);
+    if (code === 'd' || e.key === 'ArrowRight') setKey('d', false);
+  });
+  document.querySelectorAll('.key-btn').forEach((btn) => {
+    const k = btn.dataset.key;
+    const down = (e) => { e.preventDefault(); unlockAudio(); setKey(k, true); };
+    const up = (e) => { e.preventDefault(); setKey(k, false); };
+    btn.addEventListener('pointerdown', down);
+    btn.addEventListener('pointerup', up);
+    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('pointercancel', up);
+  });
+
+  // ==================== UI ELEMENTS ====================
+  const ovTitle = document.getElementById('ovTitle');
+  const ovHub = document.getElementById('ovHub');
+  const ovShop = document.getElementById('ovShop');
+  const ovResult = document.getElementById('ovResult');
+  const langSelect = document.getElementById('langSelect');
+
+  function showOnly(ov) {
+    [ovTitle, ovHub, ovShop, ovResult].forEach(el => el.classList.remove('show'));
+    if (ov) ov.classList.add('show');
+  }
+
+  // ==================== GAME MODE STATE ====================
+  let mode = 'idle'; // 'idle' | 'rush' | 'jpj'
+  let activeStage = 'school';
+  let rush = null;
+  let jpj = null;
+  let popups = [];
+
+  function addPopup(x, y, text, color = PAL[5], life = 0.9) {
+    popups.push({ x, y, text, color, life, max: life });
+  }
+
+  function updatePadLabels() {
+    const l = mode === 'jpj' ? T().lblJpj : T().lbl;
+    document.getElementById('lblW').textContent = l.w;
+    document.getElementById('lblS').textContent = l.s;
+    document.getElementById('lblA').textContent = l.a;
+    document.getElementById('lblD').textContent = l.d;
+  }
+
+  function applyI18N() {
+    const t = T();
+    document.getElementById('uiTopTitle').textContent = t.topTitle;
+    document.getElementById('tMainTitle').textContent = t.mainTitle;
+    document.getElementById('tMainSub').textContent = t.mainSub;
+    document.getElementById('tControlsChip').textContent = t.controlsChip;
+    document.getElementById('tStyleChip').textContent = t.styleChip;
+    document.getElementById('btnStart').textContent = t.start;
+    document.getElementById('btnTitleLang').textContent = 'LANG: ' + LANG_NAME[lang];
+    document.getElementById('btnHub').textContent = t.menu;
+    document.getElementById('btnAudio').textContent = sfxOn ? t.sfxOn : t.sfxOff;
+    document.getElementById('tHubTitle').textContent = t.hubTitle;
+    document.getElementById('tShopTitle').textContent = t.shopTitle;
+    document.getElementById('btnOpenShop').textContent = t.openShop;
+    document.getElementById('btnCloseShop').textContent = t.backStages;
+    document.getElementById('btnBackTitle').textContent = t.titleBtn;
+    document.getElementById('btnQuickRestart').textContent = t.restart;
+    document.getElementById('btnQuickShop').textContent = t.shopShort;
+    document.getElementById('btnResRetry').textContent = t.retry;
+    document.getElementById('btnResHub').textContent = t.stagesShop;
+    document.getElementById('hintBox').innerHTML = t.hintHtml;
+    langSelect.value = lang;
+    updatePadLabels();
+    renderHub();
+    renderShop();
+  }
+
+  function isJpjUnlocked() { return save.clearedSchool || save.rm >= 50 || save.passedJpj; }
+  function isUniUnlocked() { return save.passedJpj; }
+  function isWorkUnlocked() { return save.clearedUni; }
+
+  function renderHub() {
+    const t = T();
+    document.getElementById('hudRM').textContent = `RM ${save.rm}`;
+    document.getElementById('hudAge').textContent = t.age(save.age);
+    document.getElementById('hudVehicle').textContent = t.vehicles[save.vehicle] || 'Walk';
+    document.getElementById('hudLic').textContent = save.passedJpj ? t.pLic : t.noLic;
+
+    const defs = [
+      { id: 'school', ok: true, cleared: save.clearedSchool, tag: save.clearedSchool ? 'pass' : '' },
+      { id: 'jpj', ok: isJpjUnlocked(), cleared: save.passedJpj, tag: save.passedJpj ? 'pass' : 'jpj', lockMsg: t.unlockJpj },
+      { id: 'uni', ok: isUniUnlocked(), cleared: save.clearedUni, tag: save.clearedUni ? 'pass' : '', lockMsg: t.unlockUni },
+      { id: 'work', ok: isWorkUnlocked(), cleared: save.clearedWork, tag: save.clearedWork ? 'pass' : '', lockMsg: t.unlockWork }
+    ];
+
+    const grid = document.getElementById('stageGrid');
+    grid.innerHTML = '';
+    defs.forEach((st) => {
+      const card = document.createElement('div');
+      card.className = 'stage-card' + (!st.ok ? ' locked' : '') + (st.cleared ? ' cleared' : '');
+      const sInfo = t.stages[st.id];
+      const badgeText = !st.ok ? t.locked : (st.cleared ? t.cleared : (st.id === 'jpj' ? t.testFee : t.play));
+      const badgeCls = !st.ok ? 'lock' : (st.cleared ? 'pass' : (st.id === 'jpj' ? 'jpj' : ''));
+      card.innerHTML = `
+        <div class="stage-head">
+          <span>${sInfo.name}</span>
+          <span class="stage-tag ${badgeCls}">${badgeText}</span>
+        </div>
+        <div class="stage-desc">${st.ok ? sInfo.sub : st.lockMsg}</div>
+      `;
+      if (st.ok) {
+        card.addEventListener('click', () => {
+          unlockAudio();
+          startStage(st.id);
+        });
+      }
+      grid.appendChild(card);
+    });
+  }
+
+  function renderShop() {
+    const t = T();
+    document.getElementById('shopRM').textContent = `RM ${save.rm}`;
+    document.getElementById('shopVeh').textContent = t.vehicles[save.vehicle] || 'Walk';
+
+    const items = [
+      { id: 'bike', type: 'veh', cost: 50, owned: save.ownedVeh.bike, active: save.vehicle === 'bike' },
+      { id: 'moto', type: 'veh', cost: 140, owned: save.ownedVeh.moto, active: save.vehicle === 'moto' },
+      { id: 'car', type: 'veh', cost: 300, owned: save.ownedVeh.car, active: save.vehicle === 'car' },
+      { id: 'speed', type: 'lv', key: 'speedLv', max: 4, cost: 40 + save.speedLv * 45 },
+      { id: 'time', type: 'lv', key: 'timeLv', max: 4, cost: 35 + save.timeLv * 40 },
+      { id: 'magnet', type: 'lv', key: 'magnetLv', max: 3, cost: 45 + save.magnetLv * 55 }
+    ];
+
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = '';
+    items.forEach((it) => {
+      const div = document.createElement('div');
+      const isOwned = it.type === 'veh' && it.owned;
+      div.className = 'shop-item' + (isOwned ? ' owned' : '');
+      const meta = t.shop[it.id];
+      const lvStr = it.type === 'lv' ? ` (Lv ${save[it.key]}/${it.max})` : '';
+      let btnTxt = `RM ${it.cost}`;
+      let disabled = false;
+
+      if (it.type === 'veh') {
+        if (it.active) { btnTxt = t.equip; disabled = true; }
+        else if (it.owned) { btnTxt = t.owned; disabled = false; }
+        else if (save.rm < it.cost) { disabled = true; }
+      } else {
+        if (save[it.key] >= it.max) { btnTxt = t.max; disabled = true; }
+        else if (save.rm < it.cost) { disabled = true; }
+      }
+
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn ' + (it.active ? '' : (isOwned ? 'btn-teal' : 'btn-gold'));
+      b.style.padding = '5px 10px';
+      b.style.fontSize = '11px';
+      b.textContent = btnTxt;
+      b.disabled = disabled;
+      b.addEventListener('click', () => {
+        unlockAudio();
+        if (it.type === 'veh') {
+          if (it.owned) {
+            save.vehicle = it.id;
+            sfxCoin();
+          } else if (save.rm >= it.cost) {
+            save.rm -= it.cost;
+            save.ownedVeh[it.id] = true;
+            save.vehicle = it.id;
+            sfxWin();
+          }
+        } else {
+          if (save[it.key] < it.max && save.rm >= it.cost) {
+            save.rm -= it.cost;
+            save[it.key] += 1;
+            sfxBoost();
+          }
+        }
+        persist();
+        renderShop();
+        renderHub();
+      });
+
+      div.innerHTML = `<div class="shop-top"><span>${meta.name}${lvStr}</span></div><div class="shop-sub">${meta.desc}</div>`;
+      div.appendChild(b);
+      grid.appendChild(div);
+    });
+  }
+
+  // ==================== START STAGE ROUTER ====================
+  function startStage(stageId) {
+    activeStage = stageId;
+    popups = [];
+    showOnly(null);
+    if (stageId === 'jpj') {
+      if (save.age < 17) save.age = 17;
+      persist();
+      initJPJ();
+      mode = 'jpj';
+    } else {
+      initRush(stageId);
+      mode = 'rush';
+    }
+    updatePadLabels();
+  }
+
+  // ==================== RUSH MODE (STAGES 1, 3, 4) ====================
+  const LANE_Y = [88, 108, 128]; // 3 crisp horizontal lanes
+
+  function initRush(stageId) {
+    const cfg = {
+      school: { dist: 1900, baseTime: 46, maxSpd: 92, spawnRate: 0.92, label: '07:30 SMK', bgSky: PAL[9], wall: PAL[13], rain: false, toll: false },
+      uni:    { dist: 2600, baseTime: 50, maxSpd: 118, spawnRate: 0.72, label: '08:00 UNI', bgSky: PAL[8], wall: PAL[11], rain: false, toll: false },
+      work:   { dist: 3300, baseTime: 54, maxSpd: 138, spawnRate: 0.58, label: '09:00 WORK', bgSky: PAL[12], wall: PAL[15], rain: true, toll: true }
+    }[stageId];
+
+    const vehMult = { walk: 1.0, bike: 1.25, moto: 1.48, car: 1.62 }[save.vehicle] || 1.0;
+    const spdBonus = 1 + save.speedLv * 0.12;
+
+    rush = {
+      stage: stageId,
+      cfg,
+      dist: 0,
+      goal: cfg.dist,
+      time: cfg.baseTime + save.timeLv * 8,
+      maxTime: cfg.baseTime + save.timeLv * 8,
+      lane: 1,
+      y: LANE_Y[1],
+      laneCd: 0,
+      spd: 55,
+      baseMax: cfg.maxSpd * vehMult * spdBonus * 0.62,
+      boostTimer: 0,
+      stamina: 100,
+      invuln: 0,
+      skid: 0,
+      earnedRM: 0,
+      spawnT: 0.7,
+      coinT: 0.5,
+      tollDone: false,
+      entities: [],
+      shake: 0,
+      anim: 0,
+      rainDrops: Array.from({ length: 28 }, () => ({ x: Math.random() * W, y: Math.random() * H }))
+    };
+  }
+
+  function updateRush(dt) {
+    const r = rush;
+    r.anim += dt;
+    r.time -= dt;
+    if (r.laneCd > 0) r.laneCd -= dt;
+    if (r.invuln > 0) r.invuln -= dt;
+    if (r.boostTimer > 0) r.boostTimer -= dt;
+    if (r.skid > 0) r.skid -= dt;
+    if (r.shake > 0) r.shake -= dt;
+
+    // WASD controls
+    if (keys.w && r.laneCd <= 0 && r.lane > 0) {
+      r.lane -= 1;
+      r.laneCd = 0.17;
+      beep(380, 480, 0.04, 'triangle', 0.03);
+    }
+    if (keys.s && r.laneCd <= 0 && r.lane < 2) {
+      r.lane += 1;
+      r.laneCd = 0.17;
+      beep(320, 260, 0.04, 'triangle', 0.03);
+    }
+
+    // Smooth lane Y lerp
+    const targetY = LANE_Y[r.lane];
+    r.y += (targetY - r.y) * Math.min(1, dt * 16);
+
+    // D = Accelerate / Dash, A = Brake
+    let targetSpd = r.baseMax * 0.72;
+    if (keys.d && r.stamina > 8) {
+      targetSpd = r.baseMax * 1.28;
+      r.stamina = Math.max(0, r.stamina - dt * 28);
+    } else if (keys.a) {
+      targetSpd = r.baseMax * 0.25;
+      r.stamina = Math.min(100, r.stamina + dt * 26);
+    } else {
+      r.stamina = Math.min(100, r.stamina + dt * 14);
+    }
+    if (r.boostTimer > 0) targetSpd *= 1.38;
+    if (r.skid > 0) targetSpd *= 0.52;
+
+    r.spd += (targetSpd - r.spd) * Math.min(1, dt * 6);
+    r.dist += r.spd * dt;
+
+    // Spawn obstacles
+    r.spawnT -= dt;
+    if (r.spawnT <= 0 && r.dist < r.goal - 180) {
+      r.spawnT = Math.max(0.36, r.cfg.spawnRate * (0.78 + Math.random() * 0.45));
+      const lane = Math.floor(Math.random() * 3);
+      let types;
+      if (r.stage === 'school') types = ['cone', 'puddle', 'dog'];
+      else if (r.stage === 'uni') types = ['cone', 'puddle', 'crowd', 'car'];
+      else types = ['car', 'car', 'puddle', 'cone'];
+      const kind = types[Math.floor(Math.random() * types.length)];
+      r.entities.push({ x: W + 24, lane, y: LANE_Y[lane], kind, hit: false, w: kind === 'car' ? 28 : 14 });
+    }
+
+    // Spawn Toll Plaza once in Working Life stage
+    if (r.cfg.toll && !r.tollDone && r.dist > r.goal * 0.52) {
+      r.tollDone = true;
+      r.entities.push({ x: W + 30, lane: 1, y: LANE_Y[1], kind: 'toll', hit: false, w: 18 });
+    }
+
+    // Spawn RM notes & powerups
+    r.coinT -= dt;
+    if (r.coinT <= 0 && r.dist < r.goal - 120) {
+      r.coinT = 0.65 + Math.random() * 0.55;
+      const lane = Math.floor(Math.random() * 3);
+      const roll = Math.random();
+      const kind = roll < 0.16 ? 'kopi' : (roll < 0.28 ? 'nasi' : 'rm');
+      const val = r.stage === 'work' ? 15 : (r.stage === 'uni' ? 10 : 5);
+      r.entities.push({ x: W + 16, lane, y: LANE_Y[lane], kind, val, hit: false, w: 12 });
+    }
+
+    // Move & collide entities
+    const px = 44;
+    const magR = 14 + save.magnetLv * 18;
+    for (let i = r.entities.length - 1; i >= 0; i--) {
+      const e = r.entities[i];
+      const eSpd = e.kind === 'car' ? r.spd * 0.72 : (e.kind === 'dog' ? r.spd * 1.1 : r.spd);
+      e.x -= eSpd * dt;
+
+      if (e.x < -40) { r.entities.splice(i, 1); continue; }
+      if (e.hit) continue;
+
+      // Magnet for RM
+      if (e.kind === 'rm') {
+        const dx = px - e.x, dy = r.y - e.y;
+        const d = Math.hypot(dx, dy);
+        if (d < magR && d > 1) {
+          e.x += (dx / d) * 110 * dt;
+          e.y += (dy / d) * 110 * dt;
+        }
+      }
+
+      // Hitbox check
+      if (e.kind === 'toll') {
+        if (Math.abs(e.x - px) < 10) {
+          e.hit = true;
+          if (save.rm >= 3) {
+            save.rm -= 3;
+            addPopup(px, r.y - 16, T().tollAlert, PAL[4], 1.1);
+            sfxWarn();
+          } else {
+            r.skid = 0.8;
+            addPopup(px, r.y - 16, 'SLOW!', PAL[2], 1.0);
+            sfxBonk();
+          }
+        }
+        continue;
+      }
+
+      if (Math.abs(e.x - px) < (e.w * 0.55 + 7) && Math.abs(e.y - r.y) < 11) {
+        if (e.kind === 'rm') {
+          e.hit = true;
+          r.earnedRM += e.val;
+          sfxCoin();
+          addPopup(px, r.y - 14, `+RM${e.val}`, PAL[5], 0.7);
+          r.entities.splice(i, 1);
+        } else if (e.kind === 'kopi' || e.kind === 'nasi') {
+          e.hit = true;
+          r.boostTimer = 2.6;
+          r.stamina = 100;
+          if (e.kind === 'nasi') r.time += 2.0;
+          sfxBoost();
+          addPopup(px, r.y - 14, e.kind === 'kopi' ? 'KOPI BOOST!' : 'NASI +2s!', PAL[7], 0.9);
+          r.entities.splice(i, 1);
+        } else {
+          // Hazard! Myvi shields dogs & puddles!
+          if (r.invuln > 0) continue;
+          if (save.vehicle === 'car' && (e.kind === 'dog' || e.kind === 'puddle')) {
+            e.hit = true;
+            addPopup(px, r.y - 14, 'SHIELD!', PAL[9], 0.6);
+            continue;
+          }
+          e.hit = true;
+          r.invuln = 0.9;
+          r.skid = 0.65;
+          r.shake = 0.22;
+          r.spd *= 0.42;
+          r.time = Math.max(0, r.time - 1.5);
+          sfxBonk();
+          addPopup(px, r.y - 14, '-1.5s!', PAL[2], 0.9);
+        }
+      }
+    }
+
+    // Rain animation
+    if (r.cfg.rain) {
+      r.rainDrops.forEach((rd) => {
+        rd.x -= 90 * dt; rd.y += 190 * dt;
+        if (rd.y > H) { rd.y = -4; rd.x = Math.random() * (W + 40); }
+        if (rd.x < -10) rd.x = W + 10;
+      });
+    }
+
+    // Win / Lose check
+    if (r.dist >= r.goal) {
+      const bonus = Math.round(r.time * (r.stage === 'work' ? 4 : (r.stage === 'uni' ? 3 : 2)));
+      const total = r.earnedRM + bonus + (r.stage === 'work' ? 60 : (r.stage === 'uni' ? 40 : 25));
+      save.rm += total;
+      let extraMsg = '';
+      if (r.stage === 'school') {
+        save.clearedSchool = true;
+        if (save.age < 17) save.age = Math.min(17, save.age + 2);
+      } else if (r.stage === 'uni') {
+        save.clearedUni = true;
+        if (save.age < 23) save.age = 23;
+        extraMsg = T().unlockedWorkMsg;
+      } else if (r.stage === 'work') {
+        save.clearedWork = true;
+      }
+      persist();
+      sfxWin();
+      mode = 'idle';
+      showResult(true, total, `${Math.ceil(r.time)}s`, extraMsg);
+    } else if (r.time <= 0) {
+      save.rm += r.earnedRM;
+      persist();
+      sfxLose();
+      mode = 'idle';
+      showResult(false, r.earnedRM, '0s', '');
+    }
+  }
+
+  // ==================== MALAYSIA JPJ DRIVING TEST (STAGE 2) ====================
+  function initJPJ() {
+    jpj = {
+      part: 0, // 0: Bukit, 1: Side Parking, 2: 3-Point Turn
+      score: 100,
+      time: 95,
+      x: 34, y: 102, ang: 0, spd: 0,
+      holdTimer: 0,
+      hitCd: 0,
+      turnedOnce: false,
+      msg: '',
+      msgT: 0,
+      // Geometry per part
+      cones: [],
+      box: { x: 105, y: 76, w: 38, h: 30 },
+      exitX: 212
+    };
+    setupJpjPart(0);
+  }
+
+  function setupJpjPart(p) {
+    jpj.part = p;
+    jpj.holdTimer = 0;
+    jpj.turnedOnce = false;
+    jpj.spd = 0;
+    if (p === 0) {
+      // Bukit Hill Start (horizontal ramp, gravity pulls LEFT)
+      jpj.x = 32; jpj.y = 98; jpj.ang = 0;
+      jpj.box = { x: 108, y: 78, w: 32, h: 40 }; // yellow stopping zone at crest
+      jpj.cones = [];
+    } else if (p === 1) {
+      // Side Parking (parallel box along bottom curb)
+      jpj.x = 46; jpj.y = 74; jpj.ang = 0;
+      jpj.box = { x: 112, y: 98, w: 46, h: 28 };
+      jpj.cones = [
+        { x: 100, y: 112 }, { x: 168, y: 112 },
+        { x: 100, y: 92 },  { x: 168, y: 92 }
+      ];
+    } else {
+      // 3-Point Turn (enter box facing RIGHT, reverse & spin to face LEFT? Let's make clear: enter facing LEFT from right, turn to face RIGHT & exit!)
+      jpj.x = 186; jpj.y = 78; jpj.ang = Math.PI;
+      jpj.box = { x: 64, y: 66, w: 72, h: 58 };
+      jpj.cones = [
+        { x: 62, y: 66 }, { x: 62, y: 124 },
+        { x: 138, y: 66 }, { x: 138, y: 124 }
+      ];
+    }
+    sfxBoost();
+  }
+
+  function jpjDeduct(pts, label) {
+    if (jpj.hitCd > 0) return;
+    jpj.score = Math.max(0, jpj.score - pts);
+    jpj.hitCd = 1.0;
+    sfxBonk();
+    addPopup(jpj.x, jpj.y - 16, `-${pts} ${label}`, PAL[2], 1.1);
+  }
+
+  function updateJPJ(dt) {
+    const j = jpj;
+    j.time -= dt;
+    if (j.hitCd > 0) j.hitCd -= dt;
+
+    // Car physics (WASD: W gas, S reverse/brake, A/D steer)
+    if (j.part === 0) {
+      // Bukit (1D hill along X axis, slight Y nudge allowed)
+      const inSlope = j.x > 64 && j.x < 126;
+      const onDown = j.x >= 132;
+      if (keys.w) j.spd += 88 * dt;
+      else if (keys.s) {
+        j.spd *= 0.86;
+        if (Math.abs(j.spd) < 6) j.spd = 0;
+      } else {
+        j.spd *= 0.94;
+      }
+      // Gravity pulls back on uphill slope!
+      if (inSlope && !keys.s && !keys.w) j.spd -= 56 * dt;
+      if (onDown) j.spd += 28 * dt;
+      j.spd = Math.max(-45, Math.min(72, j.spd));
+      j.x += j.spd * dt;
+      j.x = Math.max(18, Math.min(224, j.x));
+      if (keys.a) j.y -= 20 * dt;
+      if (keys.d) j.y += 20 * dt;
+      j.y = Math.max(82, Math.min(112, j.y));
+      j.ang = inSlope ? -0.14 : (onDown ? 0.14 : 0);
+
+      // Fail rollback past red line
+      if (j.x < 68 && j.spd < -14) {
+        jpjDeduct(20, 'ROLLBACK!');
+        j.spd = 0;
+      }
+      // Yellow crest box check: stop inside box briefly, then drive past crest (x > 196)!
+      const inBox = j.x > j.box.x + 2 && j.x < j.box.x + j.box.w - 2;
+      if (inBox && Math.abs(j.spd) < 10) {
+        j.holdTimer += dt;
+        if (Math.abs(j.holdTimer - 0.8) < dt) {
+          addPopup(j.x, j.y - 18, 'BUKIT OK! GO!', PAL[7], 1.1);
+          sfxCoin();
+        }
+      }
+      if (j.x > 198 && j.holdTimer >= 0.45) {
+        setupJpjPart(1);
+      } else if (j.x > 198 && j.holdTimer < 0.45) {
+        jpjDeduct(15, 'STOP AT BOX!');
+        j.x = 122; j.spd = 0;
+      }
+    } else {
+      // Top-down steering for Side Parking (Part 1) & 3-Point Turn (Part 2)
+      const accel = keys.w ? 72 : (keys.s ? -52 : 0);
+      if (accel !== 0) j.spd += accel * dt;
+      else j.spd *= Math.pow(0.08, dt);
+      j.spd = Math.max(-44, Math.min(62, j.spd));
+
+      const steerDir = j.spd >= -1 ? 1 : -1;
+      if (Math.abs(j.spd) > 3) {
+        if (keys.a) j.ang -= 2.4 * steerDir * dt;
+        if (keys.d) j.ang += 2.4 * steerDir * dt;
+      }
+
+      j.x += Math.cos(j.ang) * j.spd * dt;
+      j.y += Math.sin(j.ang) * j.spd * dt;
+
+      // Boundaries (course lines)
+      if (j.x < 16 || j.x > W - 16 || j.y < 52 || j.y > H - 22) {
+        j.x = Math.max(16, Math.min(W - 16, j.x));
+        j.y = Math.max(52, Math.min(H - 22, j.y));
+        j.spd *= -0.2;
+        jpjDeduct(10, 'LINE!');
+      }
+
+      // Cone collisions
+      j.cones.forEach((c) => {
+        if (Math.hypot(j.x - c.x, j.y - c.y) < 10) {
+          jpjDeduct(15, 'CONE!');
+          j.spd *= -0.5;
+        }
+      });
+
+      if (j.part === 1) {
+        // Side Parking check: car inside green bay & almost stopped & aligned horizontally
+        const inBay = j.x > j.box.x + 8 && j.x < j.box.x + j.box.w - 8 &&
+                      j.y > j.box.y + 6 && j.y < j.box.y + j.box.h - 6;
+        const align = Math.abs(Math.sin(j.ang)) < 0.38;
+        if (inBay && align && Math.abs(j.spd) < 12) {
+          j.holdTimer += dt;
+          if (j.holdTimer > 0.75) {
+            addPopup(j.x, j.y - 18, 'PARKING PASS!', PAL[7], 1.1);
+            setupJpjPart(2);
+          }
+        } else {
+          j.holdTimer = Math.max(0, j.holdTimer - dt * 0.5);
+        }
+      } else {
+        // 3-Point Turn check: car facing RIGHT (cos(ang) > 0.65) and exit right side!
+        const facingRight = Math.cos(j.ang) > 0.65;
+        if (facingRight && j.x > 192) {
+          // Passed all 3 parts!
+          const passed = j.score >= 60;
+          if (passed) {
+            save.passedJpj = true;
+            if (save.age < 18) save.age = 18;
+            const prize = 60;
+            save.rm += prize;
+            persist();
+            sfxWin();
+            mode = 'idle';
+            showResult(true, prize, `${j.score}/100`, T().unlockedUniMsg, true);
+          } else {
+            persist();
+            sfxLose();
+            mode = 'idle';
+            showResult(false, 0, `${j.score}/100`, '', true);
+          }
+        }
+      }
+    }
+
+    if (j.time <= 0 || j.score <= 0) {
+      persist();
+      sfxLose();
+      mode = 'idle';
+      showResult(false, 0, `${j.score}/100`, '', true);
+    }
+  }
+
+  // ==================== RESULT SCREEN ====================
+  function showResult(win, rm, statVal, extraMsg, isJpj = false) {
+    const t = T();
+    document.getElementById('resTitle').textContent = isJpj
+      ? (win ? t.jpjPass : t.jpjFail)
+      : (win ? t.winTitle : t.loseTitle);
+    document.getElementById('resTitle').style.color = win ? PAL[7] : PAL[2];
+    document.getElementById('resSub').textContent = extraMsg || (win ? '' : t.stages[activeStage].sub);
+    document.getElementById('resStats').innerHTML = `
+      <span class="stat-chip rm">${t.reward}: +RM ${rm}</span>
+      <span class="stat-chip">${isJpj ? t.score : t.timeLeft}: ${statVal}</span>
+      <span class="stat-chip">Total: RM ${save.rm}</span>
+    `;
+    showOnly(ovResult);
+  }
+
+  // ==================== PIXEL ART RENDERER ====================
+  function drawPixelRect(x, y, w, h, col) {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawRush() {
+    const r = rush;
+    ctx.save();
+    if (r.shake > 0) {
+      ctx.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
+    }
+    // Sky
+    drawPixelRect(0, 0, W, 62, r.cfg.bgSky);
+
+    // Scrolling Malaysian Shophouses / Campus / KL Skyline
+    const scroll = Math.floor(r.dist * 0.45) % 48;
+    for (let x = -scroll; x < W + 48; x += 48) {
+      if (r.stage === 'school') {
+        drawPixelRect(x, 26, 40, 36, PAL[13]);
+        drawPixelRect(x, 22, 40, 6, PAL[14]); // terracotta roof
+        drawPixelRect(x + 6, 34, 10, 8, PAL[8]);
+        drawPixelRect(x + 24, 34, 10, 8, PAL[8]);
+        drawPixelRect(x + 14, 48, 12, 14, PAL[6]);
+      } else if (r.stage === 'uni') {
+        drawPixelRect(x, 18, 42, 44, PAL[1]);
+        drawPixelRect(x, 18, 42, 7, PAL[6]);
+        drawPixelRect(x + 5, 30, 32, 8, PAL[9]);
+        drawPixelRect(x + 5, 44, 32, 8, PAL[9]);
+      } else {
+        drawPixelRect(x, 10, 34, 52, PAL[15]);
+        drawPixelRect(x + 4, 16, 6, 6, PAL[5]);
+        drawPixelRect(x + 16, 16, 6, 6, PAL[5]);
+        drawPixelRect(x + 4, 28, 6, 6, PAL[9]);
+        drawPixelRect(x + 16, 28, 6, 6, PAL[5]);
+      }
+    }
+
+    // Green verge & sidewalk
+    drawPixelRect(0, 62, W, 14, PAL[7]);
+    drawPixelRect(0, 74, W, 4, PAL[11]);
+
+    // 3-Lane Road
+    drawPixelRect(0, 78, W, 62, '#2d3748');
+    drawPixelRect(0, 140, W, 20, PAL[14]); // bottom curb/drain
+    // Lane dashes
+    const dashOff = Math.floor(r.dist) % 24;
+    for (let x = -dashOff; x < W + 24; x += 24) {
+      drawPixelRect(x, 97, 12, 2, PAL[1]);
+      drawPixelRect(x, 117, 12, 2, PAL[1]);
+    }
+
+    // Finish Gate when close
+    const fx = 44 + (r.goal - r.dist);
+    if (fx < W + 40) {
+      drawPixelRect(fx, 68, 6, 72, PAL[1]);
+      drawPixelRect(fx - 2, 62, 16, 12, PAL[5]);
+      ctx.fillStyle = PAL[15];
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText(r.stage === 'school' ? 'SMK' : (r.stage === 'uni' ? 'UNI' : 'WORK'), fx - 1, 71);
+    }
+
+    // Entities sorted by Y
+    const sorted = [...r.entities].sort((a, b) => a.y - b.y);
+    sorted.forEach((e) => {
+      const ex = Math.round(e.x), ey = Math.round(e.y);
+      if (e.kind === 'rm') {
+        const bob = Math.round(Math.sin(r.anim * 8 + ex) * 2);
+        drawPixelRect(ex - 5, ey - 8 + bob, 11, 7, PAL[7]);
+        drawPixelRect(ex - 3, ey - 6 + bob, 7, 3, PAL[5]);
+      } else if (e.kind === 'kopi') {
+        drawPixelRect(ex - 4, ey - 10, 8, 10, PAL[14]);
+        drawPixelRect(ex - 5, ey - 11, 10, 2, PAL[1]);
+        drawPixelRect(ex - 2, ey - 7, 4, 3, PAL[5]);
+      } else if (e.kind === 'nasi') {
+        drawPixelRect(ex - 6, ey - 7, 12, 7, PAL[7]);
+        drawPixelRect(ex - 3, ey - 9, 6, 4, PAL[1]);
+        drawPixelRect(ex + 1, ey - 6, 3, 2, PAL[2]);
+      } else if (e.kind === 'cone') {
+        drawPixelRect(ex - 5, ey - 2, 10, 3, PAL[15]);
+        drawPixelRect(ex - 4, ey - 7, 8, 5, PAL[4]);
+        drawPixelRect(ex - 2, ey - 11, 4, 4, PAL[4]);
+        drawPixelRect(ex - 3, ey - 6, 6, 2, PAL[1]);
+      } else if (e.kind === 'puddle') {
+        drawPixelRect(ex - 8, ey - 2, 16, 6, PAL[9]);
+        drawPixelRect(ex - 5, ey - 1, 10, 4, PAL[8]);
+      } else if (e.kind === 'dog') {
+        drawPixelRect(ex - 6, ey - 8, 12, 6, PAL[14]);
+        drawPixelRect(ex - 9, ey - 11, 5, 5, PAL[14]);
+        drawPixelRect(ex - 8, ey - 10, 2, 2, PAL[15]);
+        drawPixelRect(ex - 5, ey - 2, 2, 3, PAL[14]);
+        drawPixelRect(ex + 3, ey - 2, 2, 3, PAL[14]);
+      } else if (e.kind === 'crowd') {
+        drawPixelRect(ex - 4, ey - 12, 4, 4, PAL[13]);
+        drawPixelRect(ex - 5, ey - 8, 6, 6, PAL[3]);
+        drawPixelRect(ex + 2, ey - 11, 4, 4, PAL[13]);
+        drawPixelRect(ex + 1, ey - 7, 6, 5, PAL[9]);
+      } else if (e.kind === 'car') {
+        drawPixelRect(ex - 13, ey - 10, 26, 10, PAL[2]);
+        drawPixelRect(ex - 9, ey - 14, 16, 5, PAL[9]);
+        drawPixelRect(ex - 10, ey - 2, 5, 4, PAL[15]);
+        drawPixelRect(ex + 6, ey - 2, 5, 4, PAL[15]);
+      } else if (e.kind === 'toll') {
+        drawPixelRect(ex - 6, 76, 12, 64, PAL[4]);
+        drawPixelRect(ex - 2, 74, 4, 68, PAL[5]);
+        ctx.fillStyle = PAL[15];
+        ctx.font = 'bold 7px monospace';
+        ctx.fillText('TNG', ex - 7, 86);
+      }
+    });
+
+    // Player Sprite
+    drawPlayerVehicle(44, Math.round(r.y), r.anim, r.invuln > 0);
+
+    // Rain overlay (Working Life)
+    if (r.cfg.rain) {
+      ctx.fillStyle = PAL[9];
+      r.rainDrops.forEach((rd) => ctx.fillRect(Math.round(rd.x), Math.round(rd.y), 1, 5));
+    }
+
+    // Popups
+    drawPopups();
+
+    // Top Retro HUD bar
+    drawPixelRect(0, 0, W, 16, 'rgba(11,17,32,0.88)');
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = r.time < 10 ? PAL[2] : PAL[5];
+    ctx.fillText(`TIME ${Math.max(0, Math.ceil(r.time))}s`, 6, 11);
+    ctx.fillStyle = PAL[1];
+    ctx.fillText(`RM ${r.earnedRM}`, 76, 11);
+    ctx.fillStyle = PAL[9];
+    ctx.fillText(r.cfg.label, 126, 11);
+
+    // Progress bar at bottom
+    const pct = Math.min(1, r.dist / r.goal);
+    drawPixelRect(10, 146, W - 20, 8, '#0b1120');
+    drawPixelRect(11, 147, (W - 22) * pct, 6, PAL[7]);
+    drawPixelRect(11 + (W - 22) * pct - 2, 145, 4, 10, PAL[5]);
+    ctx.restore();
+  }
+
+  function drawPlayerVehicle(x, y, anim, blink) {
+    if (blink && Math.floor(anim * 16) % 2 === 0) return;
+    const step = Math.floor(anim * 10) % 2;
+    if (save.vehicle === 'walk') {
+      // School/Uni/Work runner!
+      drawPixelRect(x - 3, y - 16, 6, 6, PAL[13]); // head
+      drawPixelRect(x - 3, y - 17, 6, 2, PAL[15]); // hair
+      drawPixelRect(x - 4, y - 10, 8, 7, activeStage === 'school' ? PAL[1] : (activeStage === 'uni' ? PAL[8] : PAL[6]));
+      drawPixelRect(x - 6, y - 10, 3, 6, PAL[4]); // backpack
+      drawPixelRect(x - 3 + (step ? 2 : -1), y - 3, 3, 4, PAL[15]);
+      drawPixelRect(x + 1 + (step ? -2 : 1), y - 3, 3, 4, PAL[15]);
+    } else if (save.vehicle === 'bike') {
+      drawPixelRect(x - 8, y - 3, 5, 5, PAL[15]);
+      drawPixelRect(x + 4, y - 3, 5, 5, PAL[15]);
+      drawPixelRect(x - 5, y - 6, 11, 3, PAL[6]);
+      drawPixelRect(x - 2, y - 14, 5, 6, PAL[1]);
+      drawPixelRect(x - 2, y - 19, 5, 5, PAL[13]);
+    } else if (save.vehicle === 'moto') {
+      drawPixelRect(x - 9, y - 4, 6, 5, PAL[15]);
+      drawPixelRect(x + 4, y - 4, 6, 5, PAL[15]);
+      drawPixelRect(x - 8, y - 8, 16, 5, PAL[2]);
+      drawPixelRect(x - 2, y - 16, 6, 8, PAL[5]);
+      drawPixelRect(x - 1, y - 21, 6, 5, PAL[1]); // helmet
+    } else {
+      // King Perodua Myvi!
+      drawPixelRect(x - 14, y - 11, 28, 11, PAL[5]);
+      drawPixelRect(x - 10, y - 16, 18, 6, PAL[9]);
+      drawPixelRect(x + 12, y - 9, 3, 3, PAL[1]); // headlight
+      drawPixelRect(x - 11, y - 2, 6, 4, PAL[15]);
+      drawPixelRect(x + 5, y - 2, 6, 4, PAL[15]);
+    }
+  }
+
+  function drawJPJ() {
+    const j = jpj;
+    // Asphalt course background
+    drawPixelRect(0, 0, W, H, '#2a3342');
+    // Grass border
+    drawPixelRect(0, 0, W, 44, PAL[6]);
+    drawPixelRect(0, H - 18, W, 18, PAL[7]);
+
+    // Course yellow guide lines
+    ctx.strokeStyle = PAL[5];
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 46, W - 20, H - 66);
+
+    if (j.part === 0) {
+      // Bukit ramp graphic
+      drawPixelRect(64, 72, 66, 48, '#3f4a5c');
+      drawPixelRect(106, 72, 34, 48, '#4a5568');
+      ctx.strokeStyle = PAL[2];
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(68, 72); ctx.lineTo(68, 120); ctx.stroke(); // rollback fail line
+      ctx.strokeStyle = PAL[5];
+      ctx.strokeRect(j.box.x, j.box.y, j.box.w, j.box.h);
+      ctx.fillStyle = PAL[5];
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('BUKIT', 110, 68);
+      ctx.fillStyle = PAL[7];
+      ctx.fillText('EXIT >', 194, 98);
+    } else if (j.part === 1) {
+      // Side parking bay
+      drawPixelRect(j.box.x, j.box.y, j.box.w, j.box.h, 'rgba(120,220,82,0.18)');
+      ctx.strokeStyle = PAL[7];
+      ctx.lineWidth = 2;
+      ctx.strokeRect(j.box.x, j.box.y, j.box.w, j.box.h);
+      ctx.fillStyle = PAL[7];
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('P BOX', j.box.x + 10, j.box.y + 17);
+    } else {
+      // 3-Point Turn bay & EXIT right arrow
+      ctx.strokeStyle = PAL[5];
+      ctx.lineWidth = 2;
+      ctx.strokeRect(j.box.x, j.box.y, j.box.w, j.box.h);
+      ctx.fillStyle = PAL[7];
+      ctx.font = 'bold 8px monospace';
+      ctx.fillText('TURN', j.box.x + 24, j.box.y + 32);
+      ctx.fillText('EXIT >>', 184, 95);
+    }
+
+    // Cones
+    j.cones.forEach((c) => {
+      drawPixelRect(c.x - 4, c.y - 4, 8, 8, PAL[4]);
+      drawPixelRect(c.x - 2, c.y - 2, 4, 4, PAL[1]);
+    });
+
+    // Learner Car with red L-plate!
+    ctx.save();
+    ctx.translate(Math.round(j.x), Math.round(j.y));
+    ctx.rotate(j.ang);
+    drawPixelRect(-11, -6, 22, 12, PAL[1]); // white Myvi/Axia test car
+    drawPixelRect(-4, -5, 8, 10, PAL[9]);  // windshield
+    drawPixelRect(9, -5, 2, 3, PAL[5]);    // headlights
+    drawPixelRect(9, 2, 2, 3, PAL[5]);
+    drawPixelRect(-11, -4, 3, 8, PAL[2]);  // L plate red strip
+    ctx.restore();
+
+    // HUD top bar
+    drawPixelRect(0, 0, W, 38, 'rgba(11,17,32,0.92)');
+    ctx.font = 'bold 8px monospace';
+    ctx.fillStyle = PAL[5];
+    ctx.fillText(T().jpjPart[j.part], 6, 12);
+    ctx.fillStyle = PAL[9];
+    ctx.fillText(T().jpjHint[j.part], 6, 24);
+    ctx.fillStyle = j.score < 60 ? PAL[2] : PAL[7];
+    ctx.fillText(`JPJ ${j.score}pt`, 6, 34);
+    ctx.fillStyle = j.time < 15 ? PAL[2] : PAL[1];
+    ctx.fillText(`${Math.ceil(j.time)}s`, 208, 34);
+
+    drawPopups();
+  }
+
+  function drawPopups() {
+    ctx.font = 'bold 9px monospace';
+    popups.forEach((p) => {
+      ctx.fillStyle = PAL[15];
+      ctx.fillText(p.text, Math.round(p.x) - 12 + 1, Math.round(p.y) + 1);
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, Math.round(p.x) - 12, Math.round(p.y));
+    });
+  }
+
+  function drawIdleScene() {
+    drawPixelRect(0, 0, W, 92, PAL[9]);
+    drawPixelRect(0, 92, W, 68, '#2d3748');
+    drawPixelRect(0, 88, W, 6, PAL[7]);
+    const t = performance.now() / 1000;
+    const off = Math.floor(t * 40) % 24;
+    for (let x = -off; x < W + 24; x += 24) drawPixelRect(x, 124, 12, 2, PAL[1]);
+    drawPlayerVehicle(60, 114, t, false);
+  }
+
+  // ==================== MAIN LOOP ====================
+  let lastT = 0;
+  function loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+    lastT = now;
+
+    if (mode === 'rush' && rush) {
+      updateRush(dt);
+      if (mode === 'rush') drawRush();
+    } else if (mode === 'jpj' && jpj) {
+      updateJPJ(dt);
+      if (mode === 'jpj') drawJPJ();
+    } else {
+      drawIdleScene();
+    }
+
+    for (let i = popups.length - 1; i >= 0; i--) {
+      popups[i].y -= 18 * dt;
+      popups[i].life -= dt;
+      if (popups[i].life <= 0) popups.splice(i, 1);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  // ==================== WIRE BUTTONS ====================
+  document.getElementById('btnStart').addEventListener('click', () => {
+    unlockAudio(); sfxCoin(); renderHub(); showOnly(ovHub);
+  });
+  document.getElementById('btnTitleLang').addEventListener('click', () => {
+    langIdx = (langIdx + 1) % LANGS.length;
+    lang = LANGS[langIdx];
+    persist(); applyI18N(); sfxCoin();
+  });
+  langSelect.addEventListener('change', () => {
+    lang = langSelect.value;
+    langIdx = Math.max(0, LANGS.indexOf(lang));
+    persist(); applyI18N();
+  });
+  document.getElementById('btnAudio').addEventListener('click', () => {
+    sfxOn = !sfxOn;
+    unlockAudio();
+    document.getElementById('btnAudio').textContent = sfxOn ? T().sfxOn : T().sfxOff;
+  });
+  document.getElementById('btnHub').addEventListener('click', () => {
+    mode = 'idle'; updatePadLabels(); renderHub(); showOnly(ovHub);
+  });
+  document.getElementById('btnBackTitle').addEventListener('click', () => {
+    mode = 'idle'; showOnly(ovTitle);
+  });
+  document.getElementById('btnOpenShop').addEventListener('click', () => {
+    renderShop(); showOnly(ovShop);
+  });
+  document.getElementById('btnCloseShop').addEventListener('click', () => {
+    renderHub(); showOnly(ovHub);
+  });
+  document.getElementById('btnQuickShop').addEventListener('click', () => {
+    mode = 'idle'; renderShop(); showOnly(ovShop);
+  });
+  document.getElementById('btnQuickRestart').addEventListener('click', () => {
+    unlockAudio();
+    if (activeStage) startStage(activeStage);
+  });
+  document.getElementById('btnResRetry').addEventListener('click', () => {
+    unlockAudio(); startStage(activeStage);
+  });
+  document.getElementById('btnResHub').addEventListener('click', () => {
+    mode = 'idle'; updatePadLabels(); renderHub(); showOnly(ovHub);
+  });
+
+  window.onload = () => {
+    applyI18N();
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  };
+})();
+</script>
+</body>
+</html>
