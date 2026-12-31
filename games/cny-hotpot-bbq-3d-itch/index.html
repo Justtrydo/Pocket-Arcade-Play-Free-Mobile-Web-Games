@@ -1,0 +1,1092 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Cozy Voxel Hotpot & BBQ 3D — First-Person Window Kitchen</title>
+<style>
+  :root {
+    --bg: #160c0e;
+    --panel: rgba(40, 20, 24, 0.92);
+    --panel-2: rgba(24, 12, 16, 0.92);
+    --border: #6e353a;
+    --gold: #ffd447;
+    --red: #e63946;
+    --orange: #ff8135;
+    --cyan: #87f2ff;
+    --text: #fff7ed;
+    --muted: #dec0b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Inter", "Segoe UI", "PingFang SC", "Microsoft JhengHei", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  #glWrap {
+    position: fixed; inset: 0; z-index: 1;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  /* Floating Top Bar */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(16,8,10,0.92), rgba(16,8,10,0.55));
+    backdrop-filter: blur(8px);
+    padding: 6px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,212,71,0.18);
+  }
+  .brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .badge {
+    background: var(--red); color: var(--gold); border: 1px solid var(--gold);
+    font-weight: 900; font-size: 10px; padding: 2px 6px; border-radius: 5px; white-space: nowrap;
+  }
+  .title { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .pill {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 3px 8px; font-size: 11px; font-weight: 700;
+    cursor: pointer; height: 28px; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill:hover { border-color: var(--gold); }
+  .pill.active { background: var(--red); border-color: var(--gold); color: var(--gold); }
+
+  /* Floating Status Banner */
+  .hud-row {
+    position: fixed; top: 46px; left: 10px; right: 10px; z-index: 15;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .chip {
+    background: rgba(20, 10, 14, 0.8); border: 1px solid var(--border);
+    color: var(--text); padding: 4px 10px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 800; backdrop-filter: blur(6px);
+  }
+  .chip.banner { border-color: var(--gold); color: var(--gold); max-width: 62vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Floating Popup Toasts */
+  #toasts {
+    position: fixed; top: 82px; left: 50%; transform: translateX(-50%);
+    z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    pointer-events: none;
+  }
+  .toast {
+    background: rgba(20, 10, 14, 0.9); border: 1.5px solid var(--gold);
+    color: var(--gold); padding: 4px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 900;
+    animation: toastUp 1.15s ease forwards;
+  }
+  @keyframes toastUp {
+    0% { opacity: 0; transform: translateY(8px) scale(0.95); }
+    15% { opacity: 1; transform: translateY(0) scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-18px); }
+  }
+
+  /* Bottom Cozy Interactive Tray */
+  .tray {
+    position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 20;
+    max-width: 900px; margin: 0 auto;
+    background: var(--panel-2);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 9px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .tabs { display: flex; align-items: center; gap: 5px; overflow-x: auto; padding-bottom: 1px; }
+  .tab {
+    background: var(--panel); color: var(--muted);
+    border: 1px solid var(--border); border-radius: 7px;
+    padding: 4px 9px; font-size: 11px; font-weight: 800;
+    cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .tab.active { background: var(--gold); color: #1a0f12; border-color: #fff; }
+  .item-grid {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    max-height: 88px; overflow-y: auto; align-content: flex-start;
+  }
+  .item-btn {
+    background: var(--panel); color: var(--text);
+    border: 1.5px solid var(--border); border-radius: 7px;
+    padding: 4px 8px; font-size: 11px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .item-btn:hover { border-color: var(--gold); }
+  .item-btn.selected { background: #4a1c24; border-color: var(--gold); color: var(--gold); }
+  .swatch { width: 10px; height: 10px; border-radius: 2px; border: 1px solid rgba(255,255,255,0.45); display: inline-block; }
+  .fire-cta {
+    background: linear-gradient(135deg, #ff8135, #e63946);
+    color: #fff; border: 1.5px solid var(--gold);
+    border-radius: 7px; padding: 5px 11px; font-size: 11.5px; font-weight: 900;
+    cursor: pointer;
+  }
+  .action-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; color: var(--muted); flex-wrap: wrap;
+  }
+  .fallback-msg {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: #1a0f12; color: #ffd447; font-size: 16px; font-weight: 800; padding: 24px; text-align: center; z-index: 99;
+  }
+</style>
+</head>
+<body>
+
+<div id="glWrap"></div>
+<div id="fallbackMsg" class="fallback-msg">3D graphics failed to initialize. Please try a modern browser with WebGL enabled.</div>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="badge" id="uiBadge">3D VOXEL</span>
+    <span class="title" id="uiTitle">Cozy Voxel Hotpot & BBQ 3D</span>
+  </div>
+  <div class="top-actions">
+    <button class="pill active" id="btnCamAll" type="button">Overview</button>
+    <button class="pill" id="btnCamHp" type="button">🍲 Hotpot</button>
+    <button class="pill" id="btnCamBbq" type="button">🍢 BBQ</button>
+    <button class="pill" id="btnAudio" type="button">SFX ON</button>
+    <select class="pill" id="langSelect" aria-label="Language">
+      <option value="en">English</option>
+      <option value="zh-TW">繁體中文</option>
+      <option value="zh-CN">简体中文</option>
+      <option value="my-zh">马来西亚中文</option>
+      <option value="my-en">Malaysian English</option>
+    </select>
+  </div>
+</header>
+
+<div class="hud-row">
+  <div class="chip" id="hudStats">😊 0 · 🔥 OFF</div>
+  <div class="chip banner" id="hudBanner">Tap Hotpot knob or BBQ grill to start fire!</div>
+  <div class="chip" id="hudCat">🐱 Tuxedo</div>
+</div>
+
+<div id="toasts"></div>
+
+<section class="tray">
+  <div class="tabs" id="tabBar"></div>
+  <div class="item-grid" id="itemGrid"></div>
+  <div class="action-row">
+    <span id="helperText">Click 3D objects directly: knob, food, orange, drink, trash bin, or pet the cat!</span>
+    <span id="actionSlot"></span>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  if (typeof THREE === 'undefined') {
+    document.getElementById('fallbackMsg').style.display = 'flex';
+    return;
+  }
+
+  // ==================== 5 LANGUAGES (LOCKED ORDER) ====================
+  const I18N = {
+    en: {
+      badge: '3D VOXEL', title: 'Cozy Voxel Hotpot & BBQ 3D',
+      camAll: 'Overview', camHp: '🍲 Hotpot', camBbq: '🍢 BBQ',
+      sfxOn: 'SFX ON', sfxOff: 'MUTED',
+      tabs: { fire: '🔥 Fire', broth: '🍲 Broth', hpfood: '🥩 Hotpot (20)', bbqfood: '🍢 BBQ (15)', sauce: '🥣 Sauce', drink: '🥤 Drinks', cats: '🐱 Cat (5)' },
+      bannerIdle: 'Tap stove knob or Fire tab to ignite Hotpot / BBQ!',
+      bannerReady: 'Click cooked food to eat, flip BBQ skewers, peel orange, or pet the cat!',
+      btnHpFireOn: '🔥 Hotpot Gas: ON', btnHpFireOff: '🔥 Turn On Hotpot Gas',
+      btnCharcoal: '⬛ Place Charcoal', btnTorch: '🔥 Light Torch', btnFan: '🪭 Fan Coals!', btnExt: '💦 Spray Water',
+      btnEatBowl: '🥢 Dip & Eat', btnTrash: '🗑️ Toss Trash', btnClear: '↺ Clear Food',
+      helper: 'Tip: Click 3D knob, skewers, peeled orange, drink can, trash bin, or windowsill cat!',
+      broths: { mala: 'Mala Spicy', mushroom: 'Mushroom', clear: 'Clear Broth', pork: 'Pork Bone', tomyum: 'Tom Yum', tomato: 'Tomato' },
+      cats: { tuxedo: 'Tuxedo Cat', white: 'White Cat', siamese: 'Siamese Cat', calico: 'Calico Cat', orange: 'Orange Tabby' },
+      hpFoods: {
+        beef: 'Beef Roll', lamb: 'Lamb Roll', tripe: 'Beef Tripe', blood: 'Duck Blood', shrimp: 'Shrimp Paste',
+        meatball: 'Meatball', tofu: 'Frozen Tofu', enoki: 'Enoki', cabbage: 'Baby Cabbage', lotus: 'Lotus Root',
+        noodle: 'Noodles', egg: 'Quail Egg', spam: 'Luncheon Meat', ring: 'Fried Roll', crab: 'Crab Stick',
+        fishtofu: 'Fish Tofu', yuba: 'Beancurd Skin', wide: 'Wide Noodle', spinach: 'Spinach', wmelon: 'Winter Melon'
+      },
+      bbqFoods: {
+        skewer: 'Lamb Skewer', wing: 'Chicken Wing', belly: 'Pork Belly', prawn: 'Prawn', eggplant: 'Eggplant',
+        corn: 'Corn', chive: 'Chives', cake: 'Rice Cake', beefskewer: 'Beef Skewer', squid: 'Squid',
+        cartilage: 'Cartilage', foilenoki: 'Foil Enoki', shroom: 'Mushroom', sausage: 'Sausage', mantou: 'Mantou'
+      },
+      sauces: { sesame: 'Sesame Paste', oil: 'Sesame Oil', garlic: 'Garlic', scallion: 'Scallion', cilantro: 'Cilantro', chili: 'Chili Oil', shacha: 'Shacha', soy: 'Soy Sauce', vinegar: 'Vinegar', oyster: 'Oyster Sauce' },
+      drinks: { cola: 'Soda Cola', chrys: 'Chrysanthemum Tea', wintermelon: 'Winter Melon Tea', lime: 'Lime Soda', lemontea: 'Lemon Tea', soymilk: 'Soy Milk' },
+      pop: { yum: 'YUM!', meow: 'Meow ♥', flip: 'FLIP!', raw: 'Cooking...', done: 'READY!', burn: 'Overcooked!', peel: 'PEELED!', seg: 'SWEET!', trash: 'CLEAN!', sip: 'SLURP!', spray: 'HISSS! OFF!', hot: 'GLOWING!' }
+    },
+    'zh-TW': {
+      badge: '3D方塊', title: '窗邊3D方塊火鍋 & 燒烤',
+      camAll: '全景', camHp: '🍲 火鍋', camBbq: '🍢 燒烤',
+      sfxOn: '音效開', sfxOff: '靜音',
+      tabs: { fire: '🔥 起火/熄火', broth: '🍲 鍋底', hpfood: '🥩 火鍋(20)', bbqfood: '🍢 燒烤(15)', sauce: '🥣 沾醬', drink: '🥤 飲料', cats: '🐱 選貓(5)' },
+      bannerIdle: '點擊瓦斯旋鈕或起火欄開始煮火鍋 / 燒烤！',
+      bannerReady: '直接點3D食物開吃、串燒翻面、剝沙糖桔、丟垃圾桶或摸貓！',
+      btnHpFireOn: '🔥 火鍋爐火：開', btnHpFireOff: '🔥 轉開火鍋瓦斯',
+      btnCharcoal: '⬛ 鋪木炭', btnTorch: '🔥 點火槍', btnFan: '🪭 扇風助燃', btnExt: '💦 噴水熄滅',
+      btnEatBowl: '🥢 吃沾醬', btnTrash: '🗑️ 丟垃圾桶', btnClear: '↺ 清空食物',
+      helper: '小技巧：直接點擊3D旋鈕、肉串、沙糖桔、飲料、垃圾桶或窗台貓咪！',
+      broths: { mala: '麻辣', mushroom: '菌菇', clear: '清湯', pork: '豬骨', tomyum: 'Tom Yum', tomato: '番茄' },
+      cats: { tuxedo: '奶牛貓', white: '白貓', siamese: '暹羅貓', calico: '三花貓', orange: '橘貓' },
+      hpFoods: {
+        beef: '肥牛卷', lamb: '羊肉卷', tripe: '毛肚', blood: '鴨血', shrimp: '蝦滑',
+        meatball: '貢丸', tofu: '凍豆腐', enoki: '金針菇', cabbage: '娃娃菜', lotus: '蓮藕片',
+        noodle: '泡麵', egg: '鵪鶉蛋', spam: '午餐肉', ring: '響鈴卷', crab: '蟹柳',
+        fishtofu: '魚豆腐', yuba: '腐竹', wide: '寬粉', spinach: '菠菜', wmelon: '冬瓜'
+      },
+      bbqFoods: {
+        skewer: '羊肉串', wing: '雞翅', belly: '五花肉', prawn: '大蝦', eggplant: '烤茄子',
+        corn: '烤玉米', chive: '烤韭菜', cake: '烤年糕', beefskewer: '牛肉串', squid: '魷魚須',
+        cartilage: '雞脆骨', foilenoki: '錫紙金針菇', shroom: '烤蘑菇', sausage: '烤香腸', mantou: '烤饅頭'
+      },
+      sauces: { sesame: '麻醬', oil: '香油', garlic: '蒜泥', scallion: '蔥花', cilantro: '香菜', chili: '辣椒油', shacha: '沙茶醬', soy: '生抽', vinegar: '陳醋', oyster: '蠔油' },
+      drinks: { cola: '汽水', chrys: '菊花茶', wintermelon: '冬瓜茶', lime: '青檸汽水', lemontea: '檸檬茶', soymilk: '豆奶' },
+      pop: { yum: '好吃！', meow: '喵 ♥', flip: '翻面！', raw: '煮熟中…', done: '熟了！', burn: '過熟啦！', peel: '剝開了！', seg: '吃一瓣！', trash: '丟乾淨！', sip: '好喝！', spray: '嗤——熄火！', hot: '炭火旺！' }
+    },
+    'zh-CN': {
+      badge: '3D方块', title: '窗边3D方块火锅 & 烧烤',
+      camAll: '全景', camHp: '🍲 火锅', camBbq: '🍢 烧烤',
+      sfxOn: '音效开', sfxOff: '静音',
+      tabs: { fire: '🔥 起火/熄火', broth: '🍲 锅底', hpfood: '🥩 火锅(20)', bbqfood: '🍢 烧烤(15)', sauce: '🥣 蘸料', drink: '🥤 饮料', cats: '🐱 选猫(5)' },
+      bannerIdle: '点击炉灶旋钮或起火栏开始煮火锅 / 烧烤！',
+      bannerReady: '直接点3D食物开吃、肉串翻面、剥沙糖桔、丢垃圾桶或摸猫！',
+      btnHpFireOn: '🔥 火锅炉火：开', btnHpFireOff: '🔥 拧开火锅起火',
+      btnCharcoal: '⬛ 铺木炭', btnTorch: '🔥 点火枪', btnFan: '🪭 扇风助燃', btnExt: '💦 喷水熄灭',
+      btnEatBowl: '🥢 吃蘸料', btnTrash: '🗑️ 丢垃圾桶', btnClear: '↺ 清空食物',
+      helper: '小技巧：直接点击3D旋钮、肉串、沙糖桔、饮料罐、垃圾桶或窗台猫咪！',
+      broths: { mala: '麻辣', mushroom: '菌菇', clear: '清汤', pork: '猪骨', tomyum: '冬阴功', tomato: '番茄' },
+      cats: { tuxedo: '奶牛猫', white: '白猫', siamese: '暹罗猫', calico: '三花猫', orange: '橘猫' },
+      hpFoods: {
+        beef: '肥牛卷', lamb: '羊肉卷', tripe: '毛肚', blood: '鸭血', shrimp: '虾滑',
+        meatball: '贡丸', tofu: '冻豆腐', enoki: '金针菇', cabbage: '娃娃菜', lotus: '莲藕片',
+        noodle: '方便面', egg: '鹌鹑蛋', spam: '午餐肉', ring: '响铃卷', crab: '蟹柳',
+        fishtofu: '鱼豆腐', yuba: '腐竹', wide: '宽粉', spinach: '菠菜', wmelon: '冬瓜'
+      },
+      bbqFoods: {
+        skewer: '羊肉串', wing: '鸡翅', belly: '五花肉', prawn: '大虾', eggplant: '烤茄子',
+        corn: '烤玉米', chive: '烤韭菜', cake: '烤年糕', beefskewer: '牛肉串', squid: '鱿鱼须',
+        cartilage: '鸡脆骨', foilenoki: '锡纸金针菇', shroom: '烤蘑菇', sausage: '烤香肠', mantou: '烤馒头'
+      },
+      sauces: { sesame: '麻酱', oil: '香油', garlic: '蒜泥', scallion: '葱花', cilantro: '香菜', chili: '辣椒油', shacha: '沙茶酱', soy: '生抽', vinegar: '陈醋', oyster: '蚝油' },
+      drinks: { cola: '汽水', chrys: '菊花茶', wintermelon: '冬瓜茶', lime: '青柠汽水', lemontea: '柠檬茶', soymilk: '豆奶' },
+      pop: { yum: '香晕了！', meow: '喵呜 ♥', flip: '翻面！', raw: '还没熟…', done: '熟啦！', burn: '烤焦啦！', peel: '剥开！', seg: '真甜！', trash: '丢干净！', sip: '好喝！', spray: '嗤——熄灭！', hot: '炭火旺！' }
+    },
+    'my-zh': {
+      badge: '3D方块', title: '窗边3D方块火锅 & 烧烤',
+      camAll: '全景', camHp: '🍲 火锅', camBbq: '🍢 烧烤',
+      sfxOn: 'SFX开', sfxOff: '静音',
+      tabs: { fire: '🔥 起火/熄火', broth: '🍲 锅底', hpfood: '🥩 火锅(20)', bbqfood: '🍢 烧烤(15)', sauce: '🥣 沾料', drink: '🥤 饮料', cats: '🐱 选猫(5)' },
+      bannerIdle: '点炉头开关或起火栏来开火啦！',
+      bannerReady: '直接点3D食物吃、翻面、剥沙糖桔、丢垃圾桶或摸猫！',
+      btnHpFireOn: '🔥 火锅火：开着', btnHpFireOff: '🔥 开火锅火',
+      btnCharcoal: '⬛ 放木炭', btnTorch: '🔥 点火枪', btnFan: '🪭 扇风', btnExt: '💦 喷水熄火',
+      btnEatBowl: '🥢 吃沾料', btnTrash: '🗑️ 丢垃圾桶', btnClear: '↺ 清空',
+      helper: 'Tips：点3D旋钮、肉串、沙糖桔、饮料罐、垃圾桶跟窗台猫猫互动！',
+      broths: { mala: '麻辣', mushroom: '菌菇', clear: '清汤', pork: '猪骨', tomyum: 'Tom Yum', tomato: '番茄' },
+      cats: { tuxedo: '奶牛猫', white: '白猫', siamese: '暹罗猫', calico: '三花猫', orange: '橘猫' },
+      hpFoods: {
+        beef: '肥牛卷', lamb: '羊肉卷', tripe: '毛肚', blood: '鸭血', shrimp: '虾滑',
+        meatball: '贡丸', tofu: '冻豆腐', enoki: '金针菇', cabbage: '娃娃菜', lotus: '莲藕片',
+        noodle: '快熟面', egg: '鹌鹑蛋', spam: '午餐肉', ring: '响铃卷', crab: '蟹柳',
+        fishtofu: '鱼豆腐', yuba: '腐竹', wide: '宽粉', spinach: '菠菜', wmelon: '冬瓜'
+      },
+      bbqFoods: {
+        skewer: '羊肉串', wing: '鸡翅', belly: '五花肉', prawn: '大虾', eggplant: '烤茄子',
+        corn: '烤玉蜀黍', chive: '烤韭菜', cake: '烤年糕', beefskewer: '牛肉串', squid: 'Sotong须',
+        cartilage: '鸡脆骨', foilenoki: '锡纸金针菇', shroom: '烤蘑菇', sausage: '烤香肠', mantou: '烤馒头'
+      },
+      sauces: { sesame: '麻酱', oil: '香油', garlic: '蒜蓉', scallion: '青葱', cilantro: '芫茜', chili: '辣椒油', shacha: '沙茶酱', soy: '生抽', vinegar: '醋', oyster: '蚝油' },
+      drinks: { cola: '汽水', chrys: '菊花茶', wintermelon: '冬瓜茶', lime: '青柠汽水', lemontea: '柠檬茶', soymilk: '豆奶' },
+      pop: { yum: 'Steady 好吃！', meow: '喵 ♥', flip: '翻面！', raw: '还生着…', done: '熟了啦！', burn: '焦掉了！', peel: '剥开！', seg: '甜啦！', trash: '干净晒！', sip: '爽！', spray: '熄火咯！', hot: '火很旺！' }
+    },
+    'my-en': {
+      badge: '3D VOXEL', title: 'Cozy Voxel Hotpot & BBQ 3D',
+      camAll: 'Overview', camHp: '🍲 Hotpot', camBbq: '🍢 BBQ',
+      sfxOn: 'SFX ON', sfxOff: 'MUTED',
+      tabs: { fire: '🔥 Fire', broth: '🍲 Soup', hpfood: '🥩 Hotpot (20)', bbqfood: '🍢 BBQ (15)', sauce: '🥣 Dip Sauce', drink: '🥤 Drinks', cats: '🐱 Cat (5)' },
+      bannerIdle: 'Tap gas knob or Fire tab to start cooking lah!',
+      bannerReady: 'Click 3D food to eat, flip BBQ, peel orange, or pet the cat!',
+      btnHpFireOn: '🔥 Hotpot Gas: ON', btnHpFireOff: '🔥 Turn On Gas',
+      btnCharcoal: '⬛ Add Charcoal', btnTorch: '🔥 Light Torch', btnFan: '🪭 Fan Coals!', btnExt: '💦 Spray Water',
+      btnEatBowl: '🥢 Dip & Eat', btnTrash: '🗑️ Throw Trash', btnClear: '↺ Clear',
+      helper: 'Click 3D gas knob, skewers, orange, tea can, trash bin, or cat!',
+      broths: { mala: 'Mala Spicy', mushroom: 'Mushroom', clear: 'Clear Soup', pork: 'Pork Bone', tomyum: 'Tom Yum', tomato: 'Tomato' },
+      cats: { tuxedo: 'Tuxedo Cat', white: 'White Cat', siamese: 'Siamese Cat', calico: 'Calico Cat', orange: 'Orange Tabby' },
+      hpFoods: {
+        beef: 'Beef Roll', lamb: 'Lamb Roll', tripe: 'Beef Tripe', blood: 'Duck Blood', shrimp: 'Shrimp Paste',
+        meatball: 'Meatball', tofu: 'Frozen Tofu', enoki: 'Enoki', cabbage: 'Baby Cabbage', lotus: 'Lotus Root',
+        noodle: 'Instant Mee', egg: 'Quail Egg', spam: 'Luncheon Meat', ring: 'Ring Roll', crab: 'Crab Stick',
+        fishtofu: 'Fish Tofu', yuba: 'Beancurd Skin', wide: 'Wide Noodle', spinach: 'Spinach', wmelon: 'Winter Melon'
+      },
+      bbqFoods: {
+        skewer: 'Lamb Skewer', wing: 'Chicken Wing', belly: 'Pork Belly', prawn: 'Big Prawn', eggplant: 'Eggplant',
+        corn: 'Jagung/Corn', chive: 'Chives', cake: 'Rice Cake', beefskewer: 'Beef Skewer', squid: 'Sotong/Squid',
+        cartilage: 'Cartilage', foilenoki: 'Foil Enoki', shroom: 'Mushroom', sausage: 'Sausage', mantou: 'Mantou'
+      },
+      sauces: { sesame: 'Sesame Paste', oil: 'Sesame Oil', garlic: 'Garlic', scallion: 'Spring Onion', cilantro: 'Coriander', chili: 'Chili Oil', shacha: 'Shacha', soy: 'Soy Sauce', vinegar: 'Vinegar', oyster: 'Oyster Sauce' },
+      drinks: { cola: 'Soda Cola', chrys: 'Chrysanthemum Tea', wintermelon: 'Winter Melon Tea', lime: 'Lime Soda', lemontea: 'Lemon Tea', soymilk: 'Soy Milk' },
+      pop: { yum: 'SEDAP!', meow: 'Meow ♥', flip: 'FLIP!', raw: 'Raw lah…', done: 'COOKED!', burn: 'Hangus!', peel: 'PEELED!', seg: 'SWEET!', trash: 'CLEANED!', sip: 'SYIOK!', spray: 'EXTINGUISHED!', hot: 'SYIOK HOT!' }
+    }
+  };
+
+  let lang = 'en';
+  const T = () => I18N[lang] || I18N.en;
+
+  // ==================== CATALOGS ====================
+  const BROTHS = {
+    mala: 0xc92a22, mushroom: 0x8a653e, clear: 0xd9d1a7,
+    pork: 0xf2ece0, tomyum: 0xe6652c, tomato: 0xd93832
+  };
+  const HP_FOODS = [
+    { id: 'beef', col: 0xd94848, acc: 0xf8e5e5, sec: 4.0 }, { id: 'lamb', col: 0xb83b4e, acc: 0xf2d0d6, sec: 4.2 },
+    { id: 'tripe', col: 0x453b3a, acc: 0x7a6a68, sec: 3.0 }, { id: 'blood', col: 0x5e141c, acc: 0x8c222e, sec: 5.0 },
+    { id: 'shrimp', col: 0xf2a4a8, acc: 0xffe0e0, sec: 4.5 }, { id: 'meatball', col: 0xd4c3b0, acc: 0xf0e5d8, sec: 5.5 },
+    { id: 'tofu', col: 0xf2e8cf, acc: 0xe0cca0, sec: 5.0 }, { id: 'enoki', col: 0xfff7e6, acc: 0xe0d3b8, sec: 3.5 },
+    { id: 'cabbage', col: 0x8fd96c, acc: 0xf2f7d4, sec: 3.8 }, { id: 'lotus', col: 0xe8d7be, acc: 0xb59d7e, sec: 4.8 },
+    { id: 'noodle', col: 0xf5cc64, acc: 0xd49d2a, sec: 4.0 }, { id: 'egg', col: 0xfffcf0, acc: 0xd4c8b0, sec: 4.5 },
+    { id: 'spam', col: 0xe07a7a, acc: 0xffd1d1, sec: 4.0 }, { id: 'ring', col: 0xe8b95a, acc: 0xffdf8c, sec: 2.2 },
+    { id: 'crab', col: 0xff4d4d, acc: 0xfff0f0, sec: 3.0 }, { id: 'fishtofu', col: 0xf5e1b8, acc: 0xfff5de, sec: 4.2 },
+    { id: 'yuba', col: 0xe0c079, acc: 0xf5e0a3, sec: 4.5 }, { id: 'wide', col: 0xe8f4f8, acc: 0xffffff, sec: 4.0 },
+    { id: 'spinach', col: 0x388e3c, acc: 0x66bb6a, sec: 3.2 }, { id: 'wmelon', col: 0xdcedc8, acc: 0xf1f8e9, sec: 5.0 }
+  ];
+  const BBQ_FOODS = [
+    { id: 'skewer', col: 0x9e3e2f, sec: 5.5 }, { id: 'wing', col: 0xd98a45, sec: 6.5 },
+    { id: 'belly', col: 0xe06b6b, sec: 5.0 }, { id: 'prawn', col: 0xf07b51, sec: 4.8 },
+    { id: 'eggplant', col: 0x693680, sec: 6.0 }, { id: 'corn', col: 0xffd447, sec: 5.2 },
+    { id: 'chive', col: 0x4a9e3b, sec: 3.8 }, { id: 'cake', col: 0xfff8e8, sec: 4.5 },
+    { id: 'beefskewer', col: 0x7d2e24, sec: 5.5 }, { id: 'squid', col: 0xf2c4cf, sec: 4.8 },
+    { id: 'cartilage', col: 0xf5e8d3, sec: 4.5 }, { id: 'foilenoki', col: 0xb8c2cc, sec: 6.0 },
+    { id: 'shroom', col: 0x8c6239, sec: 5.0 }, { id: 'sausage', col: 0xc94c3e, sec: 4.5 },
+    { id: 'mantou', col: 0xf5deb3, sec: 4.2 }
+  ];
+  const SAUCES = [
+    { id: 'sesame', col: 0xc49b66 }, { id: 'oil', col: 0xd9a426 }, { id: 'garlic', col: 0xf7f3e3 },
+    { id: 'scallion', col: 0x5ec94b }, { id: 'cilantro', col: 0x3b8c32 }, { id: 'chili', col: 0xcf2727 },
+    { id: 'shacha', col: 0x6e3a20 }, { id: 'soy', col: 0x381e14 }, { id: 'vinegar', col: 0x4f1f24 },
+    { id: 'oyster', col: 0x45281c }
+  ];
+  const DRINKS = [
+    { id: 'cola', can: 0xe63946, css: '#e63946' }, { id: 'chrys', can: 0xffd447, css: '#ffd447' },
+    { id: 'wintermelon', can: 0x8bc34a, css: '#8bc34a' }, { id: 'lime', can: 0x2ecc71, css: '#2ecc71' },
+    { id: 'lemontea', can: 0xff9800, css: '#ff9800' }, { id: 'soymilk', can: 0x3498db, css: '#3498db' }
+  ];
+  const CAT_LIST = [
+    { id: 'tuxedo', body: 0x1e1e26, patch: 0xffffff, ear: 0xff93c4, eye: 0xffd447, css: '#1e1e26' },
+    { id: 'white', body: 0xf7f5f0, patch: 0xe6dfd1, ear: 0xffadc6, eye: 0x70c4ff, css: '#f7f5f0' },
+    { id: 'siamese', body: 0xe8d8c0, patch: 0x4d372a, ear: 0x6b4c3b, eye: 0x59b5ff, css: '#e8d8c0' },
+    { id: 'calico', body: 0xfcfaf2, patch: 0xe88233, patch2: 0x292424, ear: 0xff9ea8, eye: 0x8ce052, css: '#e88233' },
+    { id: 'orange', body: 0xf29130, patch: 0xc95f14, ear: 0xffad99, eye: 0xffe64d, css: '#f29130' }
+  ];
+
+  // ==================== WEB AUDIO ====================
+  let audioCtx = null, sfxOn = true;
+  function unlockAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  }
+  function tone(f1, f2, dur = 0.08, type = 'square', vol = 0.06) {
+    if (!sfxOn || !audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.setValueAtTime(f1, now);
+      if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+      g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + dur + 0.02);
+    } catch (_) {}
+  }
+  function noise(dur = 0.14, vol = 0.05) {
+    if (!sfxOn || !audioCtx) return;
+    try {
+      const sr = audioCtx.sampleRate, len = Math.max(1, Math.floor(sr * dur));
+      const b = audioCtx.createBuffer(1, len, sr), d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const s = audioCtx.createBufferSource(); s.buffer = b;
+      const g = audioCtx.createGain(); g.gain.value = vol;
+      s.connect(g); g.connect(audioCtx.destination); s.start();
+    } catch (_) {}
+  }
+  const sfxIgnite = () => { noise(0.22, 0.08); tone(220, 440, 0.12, 'sawtooth', 0.05); };
+  const sfxPlop = () => tone(360, 170, 0.09, 'sine', 0.08);
+  const sfxEat = () => { tone(520, 820, 0.08, 'triangle', 0.07); setTimeout(() => tone(680, 990, 0.08, 'triangle', 0.06), 80); };
+  const sfxMeow = () => { tone(620, 880, 0.12, 'sine', 0.08); setTimeout(() => tone(840, 520, 0.16, 'sine', 0.07), 110); };
+  const sfxFan = () => { noise(0.18, 0.07); tone(180, 110, 0.1, 'triangle', 0.04); };
+  const sfxReady = () => tone(784, 1047, 0.12, 'square', 0.05);
+
+  function showToast(msg) {
+    const wrap = document.getElementById('toasts');
+    const d = document.createElement('div');
+    d.className = 'toast'; d.textContent = msg;
+    wrap.appendChild(d);
+    if (wrap.children.length > 3) wrap.firstChild.remove();
+    setTimeout(() => d.remove(), 1200);
+  }
+
+  // ==================== THREE.JS SCENE SETUP ====================
+  const wrap = document.getElementById('glWrap');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x160d18);
+  scene.fog = new THREE.Fog(0x160d18, 12, 34);
+
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 60);
+  const camTarget = { pos: new THREE.Vector3(0, 4.9, 6.9), look: new THREE.Vector3(0, 1.5, -1.2) };
+  camera.position.copy(camTarget.pos);
+  camera.lookAt(camTarget.look);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.BasicShadowMap;
+  wrap.appendChild(renderer.domElement);
+
+  // Warm cozy Lunar New Year lighting
+  scene.add(new THREE.AmbientLight(0xffe0c4, 0.58));
+  const mainLamp = new THREE.DirectionalLight(0xffcf87, 0.85);
+  mainLamp.position.set(2.5, 8, 5); mainLamp.castShadow = true;
+  scene.add(mainLamp);
+  const hpGlow = new THREE.PointLight(0xff6b35, 0, 6);
+  hpGlow.position.set(-2.1, 1.8, 0.1); scene.add(hpGlow);
+  const bbqGlow = new THREE.PointLight(0xff4d1a, 0, 6);
+  bbqGlow.position.set(1.5, 1.8, 0.1); scene.add(bbqGlow);
+  const lanternL = new THREE.PointLight(0xff4d3b, 0.75, 10);
+  lanternL.position.set(-4.2, 4.6, -2.5); scene.add(lanternL);
+  const lanternR = new THREE.PointLight(0xff4d3b, 0.75, 10);
+  lanternR.position.set(4.2, 4.6, -2.5); scene.add(lanternR);
+
+  // Helpers
+  const clickables = [];
+  function box(w, h, d, color, x = 0, y = 0, z = 0, parent = scene, opts = {}) {
+    const mat = new THREE.MeshLambertMaterial({ color, emissive: opts.emissive || 0x000000, transparent: !!opts.alpha, opacity: opts.alpha ?? 1 });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (opts.shadow !== false) { m.castShadow = true; m.receiveShadow = true; }
+    parent.add(m);
+    if (opts.click) { m.userData.click = opts.click; clickables.push(m); }
+    return m;
+  }
+
+  function makeTextTex(lines, bg = '#c92323', fg = '#ffd447', w = 128, h = 256, fontSz = 42) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = fg; x.lineWidth = 6; x.strokeRect(4, 4, w - 8, h - 8);
+    x.fillStyle = fg; x.font = `bold ${fontSz}px sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    lines.forEach((ch, i) => x.fillText(ch, w / 2, ((i + 0.5) / lines.length) * h));
+    const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; return tex;
+  }
+
+  // ==================== ROOM, TABLE & SNOWY WINDOW ====================
+  // Wooden dining table
+  box(13, 0.5, 6.2, 0x7a4429, 0, 0.45, 0.6);
+  // Subtle wood stripes
+  for (let i = -2; i <= 2; i++) box(12.8, 0.04, 0.08, 0x5c301b, 0, 0.72, 0.6 + i * 1.15, scene, { shadow: false });
+  // Red CNY table runner
+  box(6.4, 0.05, 5.8, 0xb5242d, -0.3, 0.72, 0.6, scene, { shadow: false });
+
+  // Back wall framing window
+  box(16, 2.2, 0.5, 0x451f24, 0, 1.1, -3.5);   // below sill
+  box(16, 2.6, 0.5, 0x451f24, 0, 7.6, -3.5);   // above window
+  box(4.2, 5.6, 0.5, 0x451f24, -6.2, 4.3, -3.5);
+  box(4.2, 5.6, 0.5, 0x451f24, 6.2, 4.3, -3.5);
+  // Wooden window sill & mullions
+  box(9.6, 0.28, 1.4, 0x8f5236, 0, 2.15, -3.0);
+  box(8.8, 0.22, 0.6, 0x6b3822, 0, 6.3, -3.4);
+  box(0.22, 4.3, 0.6, 0x6b3822, -4.3, 4.25, -3.4);
+  box(0.22, 4.3, 0.6, 0x6b3822, 4.3, 4.25, -3.4);
+  box(0.16, 4.3, 0.4, 0x6b3822, 0, 4.25, -3.4);
+  box(8.6, 0.16, 0.4, 0x6b3822, 0, 4.2, -3.4);
+
+  // Spring Couplets on wall
+  const coupL = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 0.08), new THREE.MeshLambertMaterial({ map: makeTextTex(['新','年','快','樂']) }));
+  coupL.position.set(-5.2, 4.2, -3.18); scene.add(coupL);
+  const coupR = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.2, 0.08), new THREE.MeshLambertMaterial({ map: makeTextTex(['大','吉','大','利']) }));
+  coupR.position.set(5.2, 4.2, -3.18); scene.add(coupR);
+
+  // Hanging glowing red voxel lanterns
+  const lanternGroups = [];
+  [-4.1, 4.1].forEach((lx) => {
+    const g = new THREE.Group(); g.position.set(lx, 6.2, -2.5);
+    box(0.08, 0.8, 0.08, 0xffd447, 0, -0.4, 0, g);
+    box(1.0, 1.1, 1.0, 0xe63946, 0, -1.25, 0, g, { emissive: 0x9e1b1b });
+    box(0.68, 0.14, 0.68, 0xffd447, 0, -0.68, 0, g);
+    box(0.68, 0.14, 0.68, 0xffd447, 0, -1.82, 0, g);
+    box(0.14, 0.55, 0.14, 0xffd447, 0, -2.15, 0, g);
+    scene.add(g); lanternGroups.push(g);
+  });
+
+  // Snowy rooftop town outside window
+  box(26, 0.5, 16, 0xeef5fc, 0, 1.2, -11, scene, { shadow: false }); // snowy ground
+  [[-4.5, -9, 2.2, 2.2], [-1.2, -10.5, 2.6, 2.8], [2.4, -9.2, 2.4, 2.5], [5.4, -10.8, 2.2, 2.3]].forEach(([hx, hz, hw, hh]) => {
+    box(hw, hh, hw, 0x3b3d54, hx, 1.4 + hh / 2, hz, scene, { shadow: false });
+    box(hw + 0.35, 0.35, hw + 0.35, 0xf2f7fc, hx, 1.4 + hh + 0.18, hz, scene, { shadow: false });
+    box(0.35, 0.35, 0.1, 0xffcf54, hx - 0.4, 1.4 + hh * 0.55, hz + hw / 2 + 0.05, scene, { emissive: 0xffb703, shadow: false });
+  });
+  // Snowy voxel pine tree outside
+  box(0.4, 1.2, 0.4, 0x5c3c24, 0.4, 1.9, -7.8, scene, { shadow: false });
+  box(1.5, 0.8, 1.5, 0x2d6a4f, 0.4, 2.8, -7.8, scene, { shadow: false });
+  box(1.1, 0.7, 1.1, 0x40916c, 0.4, 3.5, -7.8, scene, { shadow: false });
+  box(0.7, 0.5, 0.7, 0xf0f7ff, 0.4, 4.0, -7.8, scene, { shadow: false });
+
+  // Tiny oranges piled on left windowsill
+  [[-3.0, 2.44, -2.8], [-2.55, 2.44, -2.95], [-2.78, 2.75, -2.88]].forEach(([ox, oy, oz]) => {
+    box(0.38, 0.34, 0.38, 0xff8135, ox, oy, oz);
+    box(0.08, 0.08, 0.08, 0x78dc52, ox, oy + 0.2, oz);
+  });
+
+  // ==================== 5 SELECTABLE 3D VOXEL CATS ON WINDOWSILL ====================
+  const catGroup = new THREE.Group();
+  catGroup.position.set(2.55, 2.3, -2.65);
+  scene.add(catGroup);
+  let catId = 'tuxedo', catHappy = 0, catBlinkT = 0;
+
+  function buildCat(id) {
+    while (catGroup.children.length) {
+      const ch = catGroup.children.pop();
+      const idx = clickables.indexOf(ch); if (idx >= 0) clickables.splice(idx, 1);
+    }
+    const c = CAT_LIST.find(k => k.id === id) || CAT_LIST[0];
+    const petFn = () => {
+      unlockAudio(); sfxMeow(); catHappy = 1.6;
+      showToast(T().pop.meow); spawnFX(2.55, 3.5, -2.5, 6, 0xff93c4, 'heart');
+    };
+    box(1.1, 0.95, 0.85, c.body, 0, 0.48, 0, catGroup, { click: petFn });
+    if (c.id === 'tuxedo') box(0.6, 0.7, 0.12, c.patch, 0, 0.45, 0.44, catGroup);
+    if (c.id === 'calico') { box(0.45, 0.45, 0.14, c.patch, -0.32, 0.6, 0.42, catGroup); box(0.4, 0.4, 0.14, c.patch2, 0.32, 0.35, 0.42, catGroup); }
+    if (c.id === 'orange') { box(1.12, 0.14, 0.87, c.patch, 0, 0.68, 0, catGroup); box(1.12, 0.14, 0.87, c.patch, 0, 0.35, 0, catGroup); }
+    if (c.id === 'siamese') box(1.12, 0.25, 0.87, c.patch, 0, 0.18, 0, catGroup);
+    // Head
+    box(1.0, 0.82, 0.85, c.body, 0, 1.32, 0.1, catGroup, { click: petFn });
+    if (c.id === 'siamese') box(0.55, 0.42, 0.12, c.patch, 0, 1.22, 0.54, catGroup);
+    // Ears
+    box(0.28, 0.28, 0.2, c.body, -0.32, 1.84, 0.1, catGroup);
+    box(0.28, 0.28, 0.2, c.body, 0.32, 1.84, 0.1, catGroup);
+    box(0.14, 0.16, 0.08, c.ear, -0.32, 1.82, 0.21, catGroup);
+    box(0.14, 0.16, 0.08, c.ear, 0.32, 1.82, 0.21, catGroup);
+    // Eyes
+    box(0.18, 0.18, 0.08, c.eye, -0.24, 1.36, 0.53, catGroup);
+    box(0.18, 0.18, 0.08, c.eye, 0.24, 1.36, 0.53, catGroup);
+    box(0.1, 0.08, 0.08, 0xff8aa8, 0, 1.18, 0.54, catGroup);
+    // CNY red bow tie
+    box(0.42, 0.14, 0.1, 0xe63946, 0, 0.92, 0.48, catGroup);
+    // Tail
+    const tail = box(0.18, 0.72, 0.18, c.body, 0.65, 0.48, -0.25, catGroup);
+    tail.rotation.z = -0.35;
+    catGroup.userData.tail = tail;
+  }
+  buildCat('tuxedo');
+
+  // ==================== LEFT: HOTPOT & GAS STOVE ====================
+  const hpGroup = new THREE.Group(); hpGroup.position.set(-2.1, 0.72, 0.15); scene.add(hpGroup);
+  let hpFire = false, hpBoil = 0, brothId = 'mala';
+  // Gas stove body
+  box(2.5, 0.48, 2.2, 0x3b4252, 0, 0.24, 0, hpGroup);
+  box(2.2, 0.08, 1.9, 0x1f242e, 0, 0.51, 0, hpGroup);
+  // Clickable gas knob on front-right
+  const knobMesh = box(0.32, 0.32, 0.26, 0xffd447, 1.1, 0.24, 1.12, hpGroup, {
+    click: () => { toggleHpFire(); }
+  });
+  // Flame cubes under pot
+  const flameMeshes = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const fm = box(0.24, 0.26, 0.24, i % 2 === 0 ? 0x3aa0ff : 0xff8135, Math.cos(a) * 0.58, 0.56, Math.sin(a) * 0.58, hpGroup, { emissive: 0xff5a1f, shadow: false });
+    fm.visible = false; flameMeshes.push(fm);
+  }
+  // Square voxel red hotpot!
+  box(2.2, 0.75, 2.0, 0xc92a22, 0, 0.92, 0, hpGroup);
+  box(2.55, 0.18, 0.42, 0x4b5563, 0, 1.12, 0, hpGroup); // side handles
+  const brothMesh = box(1.96, 0.14, 1.76, BROTHS.mala, 0, 1.24, 0, hpGroup, { emissive: 0x3b0c0c });
+
+  let potItems = [];
+  function toggleHpFire() {
+    unlockAudio(); hpFire = !hpFire;
+    if (hpFire) { sfxIgnite(); showToast(T().btnHpFireOn); } else { sfxPlop(); }
+    flameMeshes.forEach(f => f.visible = hpFire);
+    knobMesh.material.color.setHex(hpFire ? 0xff8135 : 0xffd447);
+    updateHud(); renderTray();
+  }
+
+  // ==================== CENTER: CHARCOAL BBQ GRILL ====================
+  const bbqGroup = new THREE.Group(); bbqGroup.position.set(1.4, 0.72, -0.05); scene.add(bbqGroup);
+  let bbqStage = 0, bbqHeat = 0; // 0 empty, 1 charcoal, 2 lit, 3 glowing
+  const bbqClick = () => { advanceBbqFire(); };
+  // Legs + body
+  [[-1.05, -0.7], [1.05, -0.7], [-1.05, 0.7], [1.05, 0.7]].forEach(([lx, lz]) => box(0.18, 0.52, 0.18, 0x2b303a, lx, 0.26, lz, bbqGroup));
+  box(2.5, 0.55, 1.7, 0x3d434f, 0, 0.72, 0, bbqGroup, { click: bbqClick });
+  box(2.2, 0.2, 1.4, 0x1a1d24, 0, 0.96, 0, bbqGroup, { click: bbqClick });
+  // Grate bars
+  for (let gx = -0.95; gx <= 0.95; gx += 0.32) box(0.06, 0.06, 1.48, 0x94a3b8, gx, 1.09, 0, bbqGroup, { shadow: false });
+  // Charcoal cubes
+  const coalMeshes = [];
+  for (let cx = -0.75; cx <= 0.75; cx += 0.38) {
+    for (let cz = -0.4; cz <= 0.4; cz += 0.4) {
+      const cm = box(0.28, 0.18, 0.28, 0x222222, cx, 0.98, cz, bbqGroup, { shadow: false });
+      cm.visible = false; coalMeshes.push(cm);
+    }
+  }
+  let grillItems = [];
+
+  function advanceBbqFire() {
+    unlockAudio();
+    if (bbqStage === 0) {
+      bbqStage = 1; coalMeshes.forEach(m => { m.visible = true; m.material.color.setHex(0x222222); m.material.emissive.setHex(0x000000); });
+      sfxPlop(); showToast(T().btnCharcoal);
+    } else if (bbqStage === 1) {
+      bbqStage = 2; bbqHeat = 30; sfxIgnite(); spawnFX(1.4, 1.9, -0.05, 10, 0xff8135, 'spark');
+      showToast(T().btnTorch);
+    } else if (bbqStage === 2) {
+      sfxFan(); bbqHeat = Math.min(100, bbqHeat + 26); spawnFX(1.4, 1.9, -0.05, 8, 0xffd447, 'spark');
+      if (bbqHeat >= 100) { bbqStage = 3; sfxReady(); showToast(T().pop.hot); }
+    }
+    updateHud(); renderTray();
+  }
+
+  function extinguishBbq() {
+    unlockAudio(); bbqStage = 0; bbqHeat = 0;
+    coalMeshes.forEach(m => { m.visible = false; });
+    noise(0.28, 0.08); sfxFan();
+    spawnFX(1.4, 2.0, -0.05, 16, 0x52b2ff, 'water');
+    spawnFX(1.4, 2.2, -0.05, 12, 0xe2e8f0, 'steam');
+    showToast(T().pop.spray);
+    updateHud(); renderTray();
+  }
+
+  // ==================== FRONT TABLE: SAUCE BOWL, SHATANGJU, DRINK, TRASH BIN ====================
+  // 1. Dipping Sauce Bowl
+  const bowlGroup = new THREE.Group(); bowlGroup.position.set(-1.3, 0.72, 2.15); scene.add(bowlGroup);
+  let bowlSauces = [], eatenCount = 0;
+  const eatBowlFn = () => {
+    unlockAudio();
+    if (bowlSauces.length > 0) {
+      eatenCount += 1; sfxEat(); showToast(T().pop.yum); spawnFX(-1.3, 1.4, 2.15, 5, 0xff93c4, 'heart'); updateHud();
+    } else { activeTab = 'sauce'; renderTabs(); renderTray(); }
+  };
+  box(1.15, 0.42, 1.15, 0xf8f5f0, 0, 0.21, 0, bowlGroup, { click: eatBowlFn });
+  box(1.19, 0.1, 1.19, 0x2563eb, 0, 0.34, 0, bowlGroup); // blue porcelain rim
+  const sauceFill = box(0.92, 0.1, 0.92, 0xc49b66, 0, 0.39, 0, bowlGroup, { click: eatBowlFn });
+  sauceFill.visible = false;
+
+  // 2. Shatangju Orange Plate (peel -> eat 4 segments -> peels left!)
+  const orangeGroup = new THREE.Group(); orangeGroup.position.set(0.35, 0.72, 2.18); scene.add(orangeGroup);
+  let orangeState = 0, orangeSegs = 4, trashPeels = 0;
+  const orangeClick = () => {
+    unlockAudio();
+    if (orangeState === 0) { orangeState = 1; orangeSegs = 4; sfxPlop(); showToast(T().pop.peel); rebuildOrange(); }
+    else if (orangeState === 1 && orangeSegs > 0) {
+      orangeSegs -= 1; eatenCount += 1; sfxEat(); showToast(T().pop.seg);
+      if (orangeSegs <= 0) { orangeState = 2; trashPeels += 1; renderTray(); }
+      rebuildOrange(); updateHud();
+    } else { showToast(T().btnTrash); }
+  };
+  box(1.3, 0.1, 1.1, 0xf8f5f0, 0, 0.05, 0, orangeGroup, { click: orangeClick });
+  const orangeInner = new THREE.Group(); orangeGroup.add(orangeInner);
+  function rebuildOrange() {
+    while (orangeInner.children.length) {
+      const ch = orangeInner.children.pop();
+      const idx = clickables.indexOf(ch); if (idx >= 0) clickables.splice(idx, 1);
+    }
+    if (orangeState === 0) {
+      box(0.68, 0.56, 0.68, 0xff8135, 0, 0.36, 0, orangeInner, { click: orangeClick });
+      box(0.14, 0.14, 0.14, 0x78dc52, 0, 0.68, 0, orangeInner);
+    } else if (orangeState === 1) {
+      for (let i = 0; i < orangeSegs; i++) {
+        box(0.2, 0.42, 0.42, 0xff9838, -0.3 + i * 0.22, 0.3, 0, orangeInner, { click: orangeClick });
+      }
+    } else {
+      box(0.32, 0.12, 0.26, 0xff8135, -0.22, 0.14, 0.12, orangeInner, { click: orangeClick });
+      box(0.34, 0.12, 0.24, 0xe65c19, 0.2, 0.14, -0.1, orangeInner, { click: orangeClick });
+    }
+  }
+  rebuildOrange();
+
+  // 3. Non-Alcoholic Drink Can (3 sips -> empty -> toss!)
+  const drinkGroup = new THREE.Group(); drinkGroup.position.set(2.05, 0.72, 1.98); scene.add(drinkGroup);
+  let drinkId = 'chrys', drinkSips = 3;
+  const drinkCan = box(0.62, 1.12, 0.62, 0xffd447, 0, 0.56, 0, drinkGroup, {
+    click: () => {
+      unlockAudio();
+      if (drinkSips > 0) {
+        drinkSips -= 1; eatenCount += 1; sfxEat(); showToast(T().pop.sip);
+        if (drinkSips === 0) drinkCan.material.color.setHex(0x64748b);
+        updateHud(); renderTray();
+      } else { activeTab = 'drink'; renderTabs(); renderTray(); }
+    }
+  });
+  box(0.56, 0.08, 0.56, 0xcbd5e1, 0, 1.14, 0, drinkGroup);
+  box(0.08, 0.36, 0.08, 0xffffff, 0.12, 1.3, 0.1, drinkGroup); // straw
+
+  // 4. Trash Bin on right corner
+  const binGroup = new THREE.Group(); binGroup.position.set(3.9, 0.72, 1.75); scene.add(binGroup);
+  const binClick = () => {
+    unlockAudio();
+    if (trashPeels > 0 || drinkSips === 0) {
+      trashPeels = 0; orangeState = 0; orangeSegs = 4; rebuildOrange();
+      if (drinkSips === 0) { drinkSips = 3; const dr = DRINKS.find(k => k.id === drinkId); drinkCan.material.color.setHex(dr.can); }
+      sfxPlop(); showToast(T().pop.trash); renderTray();
+    }
+  };
+  box(1.05, 1.35, 1.05, 0x334155, 0, 0.68, 0, binGroup, { click: binClick });
+  const binLid = box(1.16, 0.16, 1.16, 0x64748b, 0, 1.4, 0, binGroup, { click: binClick });
+
+  // ==================== PARTICLES, SNOW & FIREWORKS ====================
+  const fxList = [];
+  function spawnFX(x, y, z, count, color, kind) {
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(kind === 'spark' ? 0.1 : 0.18, kind === 'spark' ? 0.1 : 0.18, kind === 'spark' ? 0.1 : 0.18),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+      );
+      m.position.set(x + (Math.random() - 0.5) * 0.9, y + Math.random() * 0.25, z + (Math.random() - 0.5) * 0.8);
+      scene.add(m);
+      fxList.push({
+        m,
+        vx: (Math.random() - 0.5) * (kind === 'fw' ? 4.2 : 1.0),
+        vy: kind === 'water' ? 1.8 + Math.random() : (kind === 'fw' ? (Math.random() - 0.3) * 4.2 : 1.2 + Math.random() * 1.4),
+        vz: (Math.random() - 0.5) * (kind === 'fw' ? 4.2 : 1.0),
+        life: kind === 'fw' ? 1.2 : 0.9,
+        grav: kind === 'water' || kind === 'fw' ? -3.5 : 0
+      });
+    }
+  }
+  const snowList = [];
+  for (let i = 0; i < 36; i++) {
+    const sm = box(0.14, 0.14, 0.14, 0xf0f7ff, (Math.random() - 0.5) * 14, 2 + Math.random() * 6, -4.5 - Math.random() * 5, scene, { shadow: false });
+    snowList.push(sm);
+  }
+  let fwTimer = 1.6;
+
+  // ==================== RAYCASTING & SUBTLE PARALLAX ====================
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let parallaxX = 0;
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    parallaxX = ((e.clientX / window.innerWidth) - 0.5) * 1.1;
+  });
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(clickables, false);
+    if (hits.length > 0 && typeof hits[0].object.userData.click === 'function') {
+      hits[0].object.userData.click();
+    }
+  });
+
+  // ==================== UI & TRAY LOGIC ====================
+  let activeTab = 'fire';
+  const tabBar = document.getElementById('tabBar');
+  const itemGrid = document.getElementById('itemGrid');
+  const actionSlot = document.getElementById('actionSlot');
+
+  function updateHud() {
+    const t = T();
+    const fTxt = hpFire ? 'HP ON' : (bbqStage >= 3 ? 'BBQ HOT' : 'OFF');
+    document.getElementById('hudStats').textContent = `😊 ${eatenCount} · 🔥 ${fTxt}`;
+    document.getElementById('hudCat').textContent = `🐱 ${t.cats[catId]}`;
+    document.getElementById('hudBanner').textContent = (hpFire || bbqStage >= 3) ? t.bannerReady : t.bannerIdle;
+    binLid.material.color.setHex((trashPeels > 0 || drinkSips === 0) ? 0xffd447 : 0x64748b);
+  }
+
+  function applyLang() {
+    const t = T();
+    document.getElementById('uiBadge').textContent = t.badge;
+    document.getElementById('uiTitle').textContent = t.title;
+    document.getElementById('btnCamAll').textContent = t.camAll;
+    document.getElementById('btnCamHp').textContent = t.camHp;
+    document.getElementById('btnCamBbq').textContent = t.camBbq;
+    document.getElementById('btnAudio').textContent = sfxOn ? t.sfxOn : t.sfxOff;
+    document.getElementById('helperText').textContent = t.helper;
+    document.getElementById('langSelect').value = lang;
+    renderTabs(); renderTray(); updateHud();
+  }
+
+  function renderTabs() {
+    const t = T();
+    const keys = ['fire', 'broth', 'hpfood', 'bbqfood', 'sauce', 'drink', 'cats'];
+    tabBar.innerHTML = '';
+    keys.forEach((k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tab' + (activeTab === k ? ' active' : '');
+      b.textContent = t.tabs[k];
+      b.addEventListener('click', () => { unlockAudio(); activeTab = k; renderTabs(); renderTray(); });
+      tabBar.appendChild(b);
+    });
+  }
+
+  function spawnHpFood(f) {
+    if (potItems.length >= 9) {
+      const old = potItems.shift(); hpGroup.remove(old.m);
+      const i = clickables.indexOf(old.m); if (i >= 0) clickables.splice(i, 1);
+    }
+    const rx = (Math.random() - 0.5) * 1.3, rz = (Math.random() - 0.5) * 1.1;
+    const item = { ...f, prog: 0, ready: false, over: false, seed: Math.random() * 6 };
+    item.m = box(0.42, 0.24, 0.34, f.col, rx, 1.35, rz, hpGroup, {
+      click: () => {
+        unlockAudio();
+        if (item.prog >= 0.85) {
+          hpGroup.remove(item.m);
+          const idx = clickables.indexOf(item.m); if (idx >= 0) clickables.splice(idx, 1);
+          potItems = potItems.filter(p => p !== item);
+          eatenCount += 1; sfxEat(); showToast(item.over ? T().pop.burn : T().pop.yum);
+          spawnFX(2.55, 3.3, -2.5, 3, 0xff93c4, 'heart'); updateHud();
+        } else { showToast(T().pop.raw); }
+      }
+    });
+    potItems.push(item); sfxPlop(); spawnFX(-2.1, 2.0, 0.15, 4, 0xffffff, 'steam');
+  }
+
+  function spawnBbqFood(f) {
+    if (grillItems.length >= 6) {
+      const old = grillItems.shift(); bbqGroup.remove(old.m);
+      const i = clickables.indexOf(old.m); if (i >= 0) clickables.splice(i, 1);
+    }
+    const slot = grillItems.length;
+    const sx = -0.7 + (slot % 3) * 0.7, sz = -0.35 + Math.floor(slot / 3) * 0.7;
+    const item = { ...f, prog: 0, flipped: false, ready: false, over: false };
+    item.m = box(0.55, 0.18, 0.28, f.col, sx, 1.22, sz, bbqGroup, {
+      click: () => {
+        unlockAudio();
+        if (!item.flipped && item.prog >= 0.3 && item.prog < 0.95) {
+          item.flipped = true; item.m.rotation.z = Math.PI;
+          noise(0.14, 0.06); showToast(T().pop.flip); spawnFX(1.4 + sx, 2.0, -0.05 + sz, 4, 0xe2e8f0, 'steam');
+        } else if (item.prog >= 0.85) {
+          bbqGroup.remove(item.m);
+          const idx = clickables.indexOf(item.m); if (idx >= 0) clickables.splice(idx, 1);
+          grillItems = grillItems.filter(p => p !== item);
+          eatenCount += 1; sfxEat(); showToast(item.over ? T().pop.burn : T().pop.yum);
+          spawnFX(2.55, 3.3, -2.5, 3, 0xff93c4, 'heart'); updateHud();
+        } else { showToast(T().pop.raw); }
+      }
+    });
+    grillItems.push(item); noise(0.12, 0.05); spawnFX(1.4 + sx, 2.0, -0.05 + sz, 4, 0xe2e8f0, 'steam');
+  }
+
+  function renderTray() {
+    const t = T();
+    itemGrid.innerHTML = ''; actionSlot.innerHTML = '';
+    if (bowlSauces.length > 0) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pill active';
+      b.textContent = t.btnEatBowl; b.addEventListener('click', eatBowlFn); actionSlot.appendChild(b);
+    }
+    if (trashPeels > 0 || drinkSips === 0) {
+      const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'pill active'; tb.style.marginLeft = '4px';
+      tb.textContent = t.btnTrash; tb.addEventListener('click', binClick); actionSlot.appendChild(tb);
+    }
+    const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'pill'; cb.style.marginLeft = '4px';
+    cb.textContent = t.btnClear;
+    cb.addEventListener('click', () => {
+      potItems.forEach(it => { hpGroup.remove(it.m); const i = clickables.indexOf(it.m); if (i >= 0) clickables.splice(i, 1); });
+      grillItems.forEach(it => { bbqGroup.remove(it.m); const i = clickables.indexOf(it.m); if (i >= 0) clickables.splice(i, 1); });
+      potItems = []; grillItems = []; sfxPlop();
+    });
+    actionSlot.appendChild(cb);
+
+    if (activeTab === 'fire') {
+      const bhp = document.createElement('button'); bhp.type = 'button';
+      bhp.className = hpFire ? 'item-btn selected' : 'fire-cta';
+      bhp.textContent = hpFire ? t.btnHpFireOn : t.btnHpFireOff;
+      bhp.addEventListener('click', toggleHpFire); itemGrid.appendChild(bhp);
+
+      const b1 = document.createElement('button'); b1.type = 'button';
+      b1.className = bbqStage === 0 ? 'fire-cta' : 'item-btn selected';
+      b1.textContent = t.btnCharcoal; b1.addEventListener('click', () => { if (bbqStage === 0) advanceBbqFire(); }); itemGrid.appendChild(b1);
+
+      const b2 = document.createElement('button'); b2.type = 'button';
+      b2.className = bbqStage === 1 ? 'fire-cta' : (bbqStage >= 2 ? 'item-btn selected' : 'item-btn');
+      b2.textContent = t.btnTorch; b2.disabled = bbqStage < 1;
+      b2.addEventListener('click', () => { if (bbqStage === 1) advanceBbqFire(); }); itemGrid.appendChild(b2);
+
+      const b3 = document.createElement('button'); b3.type = 'button';
+      b3.className = bbqStage === 2 ? 'fire-cta' : (bbqStage >= 3 ? 'item-btn selected' : 'item-btn');
+      b3.textContent = t.btnFan; b3.disabled = bbqStage < 2;
+      b3.addEventListener('click', () => { if (bbqStage >= 2 && bbqStage < 3) advanceBbqFire(); }); itemGrid.appendChild(b3);
+
+      if (bbqStage >= 2) {
+        const be = document.createElement('button'); be.type = 'button'; be.className = 'item-btn';
+        be.style.borderColor = '#52b2ff'; be.style.color = '#87f2ff';
+        be.textContent = t.btnExt; be.addEventListener('click', extinguishBbq); itemGrid.appendChild(be);
+      }
+    } else if (activeTab === 'broth') {
+      Object.keys(BROTHS).forEach((id) => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'item-btn' + (brothId === id ? ' selected' : '');
+        b.innerHTML = `<span class="swatch" style="background:#${BROTHS[id].toString(16).padStart(6,'0')}"></span>${t.broths[id]}`;
+        b.addEventListener('click', () => {
+          unlockAudio(); brothId = id; brothMesh.material.color.setHex(BROTHS[id]);
+          sfxPlop(); showToast(t.broths[id]); renderTray();
+        });
+        itemGrid.appendChild(b);
+      });
+    } else if (activeTab === 'hpfood') {
+      HP_FOODS.forEach((f) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'item-btn';
+        b.innerHTML = `<span class="swatch" style="background:#${f.col.toString(16).padStart(6,'0')}"></span>${t.hpFoods[f.id]}`;
+        b.addEventListener('click', () => { unlockAudio(); spawnHpFood(f); });
+        itemGrid.appendChild(b);
+      });
+    } else if (activeTab === 'bbqfood') {
+      BBQ_FOODS.forEach((f) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'item-btn';
+        b.innerHTML = `<span class="swatch" style="background:#${f.col.toString(16).padStart(6,'0')}"></span>${t.bbqFoods[f.id]}`;
+        b.addEventListener('click', () => { unlockAudio(); spawnBbqFood(f); });
+        itemGrid.appendChild(b);
+      });
+    } else if (activeTab === 'sauce') {
+      SAUCES.forEach((s) => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'item-btn' + (bowlSauces.includes(s.id) ? ' selected' : '');
+        b.innerHTML = `<span class="swatch" style="background:#${s.col.toString(16).padStart(6,'0')}"></span>${t.sauces[s.id]}`;
+        b.addEventListener('click', () => {
+          unlockAudio(); if (!bowlSauces.includes(s.id)) bowlSauces.push(s.id);
+          sauceFill.visible = true; sauceFill.material.color.setHex(s.col);
+          sfxPlop(); showToast(t.sauces[s.id]); renderTray();
+        });
+        itemGrid.appendChild(b);
+      });
+    } else if (activeTab === 'drink') {
+      DRINKS.forEach((dr) => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'item-btn' + (drinkId === dr.id ? ' selected' : '');
+        b.innerHTML = `<span class="swatch" style="background:${dr.css}"></span>${t.drinks[dr.id]}`;
+        b.addEventListener('click', () => {
+          unlockAudio(); drinkId = dr.id; drinkSips = 3; drinkCan.material.color.setHex(dr.can);
+          sfxPlop(); showToast(t.drinks[dr.id]); renderTray();
+        });
+        itemGrid.appendChild(b);
+      });
+    } else if (activeTab === 'cats') {
+      CAT_LIST.forEach((c) => {
+        const b = document.createElement('button'); b.type = 'button';
+        b.className = 'item-btn' + (catId === c.id ? ' selected' : '');
+        b.innerHTML = `<span class="swatch" style="background:${c.css}"></span>${t.cats[c.id]}`;
+        b.addEventListener('click', () => {
+          unlockAudio(); catId = c.id; buildCat(c.id); catHappy = 1.4;
+          sfxMeow(); showToast(t.pop.meow); spawnFX(2.55, 3.5, -2.5, 6, 0xff93c4, 'heart');
+          renderTray(); updateHud();
+        });
+        itemGrid.appendChild(b);
+      });
+    }
+  }
+
+  // Camera buttons
+  function setCam(mode) {
+    ['btnCamAll', 'btnCamHp', 'btnCamBbq'].forEach(id => document.getElementById(id).classList.remove('active'));
+    if (mode === 'all') {
+      camTarget.pos.set(0, 4.9, 6.9); camTarget.look.set(0, 1.5, -1.2);
+      document.getElementById('btnCamAll').classList.add('active');
+    } else if (mode === 'hp') {
+      camTarget.pos.set(-2.1, 3.6, 3.8); camTarget.look.set(-2.1, 1.5, 0.1);
+      document.getElementById('btnCamHp').classList.add('active');
+    } else {
+      camTarget.pos.set(1.4, 3.6, 3.7); camTarget.look.set(1.4, 1.5, -0.05);
+      document.getElementById('btnCamBbq').classList.add('active');
+    }
+  }
+  document.getElementById('btnCamAll').addEventListener('click', () => setCam('all'));
+  document.getElementById('btnCamHp').addEventListener('click', () => setCam('hp'));
+  document.getElementById('btnCamBbq').addEventListener('click', () => setCam('bbq'));
+  document.getElementById('btnAudio').addEventListener('click', () => {
+    sfxOn = !sfxOn; unlockAudio(); document.getElementById('btnAudio').textContent = sfxOn ? T().sfxOn : T().sfxOff;
+  });
+  document.getElementById('langSelect').addEventListener('change', (e) => { lang = e.target.value; applyLang(); });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ==================== ANIMATION LOOP ====================
+  let lastT = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const t = now / 1000;
+
+    // Smooth camera lerp + subtle parallax
+    camera.position.x += (camTarget.pos.x + parallaxX * 0.45 - camera.position.x) * Math.min(1, dt * 4);
+    camera.position.y += (camTarget.pos.y - camera.position.y) * Math.min(1, dt * 4);
+    camera.position.z += (camTarget.pos.z - camera.position.z) * Math.min(1, dt * 4);
+    camera.lookAt(camTarget.look);
+
+    // Sway lanterns
+    lanternGroups.forEach((lg, i) => { lg.rotation.z = Math.sin(t * 1.6 + i) * 0.08; });
+
+    // Snowfall
+    snowList.forEach((s) => {
+      s.position.y -= dt * 1.1;
+      if (s.position.y < 1.2) { s.position.y = 7.5; s.position.x = (Math.random() - 0.5) * 14; }
+    });
+
+    // Fireworks outside window
+    fwTimer -= dt;
+    if (fwTimer <= 0) {
+      fwTimer = 2.4 + Math.random() * 2.2;
+      const cols = [0xffd447, 0xff6b6b, 0x87f2ff, 0xff93c4, 0x78dc52];
+      spawnFX((Math.random() - 0.5) * 6.5, 4.2 + Math.random() * 1.8, -8.5, 16, cols[Math.floor(Math.random() * cols.length)], 'fw');
+    }
+
+    // Cat bounce & tail wag
+    if (catHappy > 0) catHappy = Math.max(0, catHappy - dt);
+    catGroup.position.y = 2.3 + (catHappy > 0 ? Math.abs(Math.sin(t * 14)) * 0.18 : 0);
+    if (catGroup.userData.tail) catGroup.userData.tail.rotation.z = -0.35 + Math.sin(t * (catHappy > 0 ? 12 : 2.8)) * 0.25;
+
+    // Hotpot fire glow, boiling & food progress
+    hpGlow.intensity = hpFire ? 1.2 + Math.sin(t * 18) * 0.2 : 0;
+    if (hpFire) {
+      hpBoil = Math.min(100, hpBoil + dt * 28);
+      flameMeshes.forEach((fm, i) => { fm.scale.y = 0.7 + Math.abs(Math.sin(t * 18 + i)) * 0.6; });
+      if (Math.random() < dt * 5) spawnFX(-2.1, 2.0, 0.15, 1, 0xffffff, 'steam');
+      potItems.forEach((it) => {
+        if (hpBoil > 50) it.prog += dt / it.sec;
+        it.m.position.y = 1.32 + Math.sin(t * 5 + it.seed) * 0.04;
+        if (it.prog >= 0.9 && !it.ready) { it.ready = true; sfxReady(); it.m.material.emissive.setHex(0x1e5c1e); showToast(T().pop.done); }
+        if (it.prog > 2.2) { it.over = true; it.m.material.color.setHex(0x4a342c); it.m.material.emissive.setHex(0x000000); }
+      });
+    }
+
+    // BBQ coals glow & food progress
+    bbqGlow.intensity = bbqStage >= 3 ? 1.3 + Math.sin(t * 12) * 0.2 : (bbqStage === 2 ? 0.5 : 0);
+    if (bbqStage >= 2) {
+      coalMeshes.forEach((cm, i) => {
+        const pulse = Math.sin(t * 6 + i) > 0;
+        if (bbqStage === 2) { cm.material.color.setHex(pulse ? 0xa83219 : 0x3b221c); cm.material.emissive.setHex(0x3a0f08); }
+        else { cm.material.color.setHex(pulse ? 0xff5926 : 0xffd447); cm.material.emissive.setHex(0xc93b14); }
+      });
+      if (Math.random() < dt * (bbqStage >= 3 ? 6 : 2)) spawnFX(1.4, 1.9, -0.05, 1, 0xd1d5db, 'steam');
+    }
+    if (bbqStage >= 3) {
+      grillItems.forEach((it) => {
+        it.prog += dt / it.sec;
+        if (it.prog >= 0.9 && !it.ready) { it.ready = true; sfxReady(); it.m.material.emissive.setHex(0x1e5c1e); showToast(T().pop.done); }
+        if (it.prog > 2.3) { it.over = true; it.m.material.color.setHex(0x3b261d); it.m.material.emissive.setHex(0x000000); }
+      });
+    }
+
+    // Particles update
+    for (let i = fxList.length - 1; i >= 0; i--) {
+      const p = fxList[i];
+      p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
+      p.vy += p.grav * dt; p.life -= dt;
+      p.m.material.opacity = Math.max(0, p.life);
+      if (p.life <= 0) { scene.remove(p.m); fxList.splice(i, 1); }
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.onload = () => {
+    applyLang();
+    requestAnimationFrame(animate);
+  };
+})();
+</script>
+</body>
+</html>
