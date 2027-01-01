@@ -6,13 +6,61 @@
 
 window.ARCADE_GAMES = [
   {
-    id: 'late-lah-malaysia',
-    url: './games/late-lah-malaysia/index.html',
-    cover: './covers/late-lah-malaysia.jpg',
+    id: 'roti-canai-master',
+    url: './games/roti-canai-master/index.html',
+    cover: './covers/roti-canai-master.jpg',
     featured: true,
     category: 'arcade',
     orientation: 'any',
     badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
+    title: {
+      en: 'Roti Canai Master',
+      'zh-TW': '印度飛餅大師',
+      'zh-CN': '印度飞饼大师'
+    },
+    tagline: {
+      en: 'Catch flying roti across Easy / Medium / Hard, then beat Hard to unlock the Hidden Boss Toss level!',
+      'zh-TW': '挑戰簡單／中等／困難接餅關卡，通關困難即可解鎖隱藏關「老闆甩餅」，預判風向拋給隊友！',
+      'zh-CN': '挑战简单／中等／困难接饼关卡，通关困难即可解锁隐藏关「老板抛饼」，预判风向抛给队友！'
+    },
+    tags: {
+      en: ['Arcade', 'WASD', 'Mamak'],
+      'zh-TW': ['街機', 'WASD', '嘛嘛檔'],
+      'zh-CN': ['街机', 'WASD', '嘛嘛档']
+    }
+  },
+  {
+    id: 'cny-hotpot-bbq-3d',
+    url: './games/cny-hotpot-bbq-3d/index.html',
+    cover: './covers/cozy-window-hotpot-bbq-cover.jpg',
+    featured: false,
+    category: 'simulation',
+    orientation: 'any',
+    badge: { en: '3D VOXEL · 5 LANGS', 'zh-TW': '3D 體素 · 5語言', 'zh-CN': '3D 体素 · 5语言' },
+    title: {
+      en: 'Cozy Window Hotpot & BBQ',
+      'zh-TW': '窗邊暖鍋燒烤（新年版）',
+      'zh-CN': '窗边暖锅烧烤（新年版）'
+    },
+    tagline: {
+      en: 'Relaxing 3D voxel cooking sim: 6 broths, 35+ hotpot & BBQ items, mandarins, 0% drinks, fireworks & 5 cats!',
+      'zh-TW': '治癒系3D體素點擊料理：6種鍋底、35+火鍋與燒烤食材、沙糖桔、無酒精飲料、煙花與5隻貓咪！',
+      'zh-CN': '治愈系3D体素点击料理：6种锅底、35+火锅与烧烤食材、沙糖桔、无酒精饮料、烟花与5只猫咪！'
+    },
+    tags: {
+      en: ['Cozy', '3D Voxel', 'Cooking'],
+      'zh-TW': ['治癒', '3D體素', '料理'],
+      'zh-CN': ['治愈', '3D体素', '料理']
+    }
+  },
+  {
+    id: 'late-lah-malaysia',
+    url: './games/late-lah-malaysia/index.html',
+    cover: './covers/late-lah-malaysia.jpg',
+    featured: false,
+    category: 'arcade',
+    orientation: 'any',
+    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
     title: {
       en: 'Late Lah! — Malaysia Rush',
       'zh-TW': '要遲到了啦！— 馬來西亞趕課大作戰',
