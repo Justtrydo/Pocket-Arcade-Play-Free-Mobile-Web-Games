@@ -1,152 +1,934 @@
-// Pocket Arcade — Game Catalog
-// To add a new game:
-// 1. Put your built HTML5 game folder inside ./games/<game-id>/ (with index.html inside)
-// 2. Put a 16:9 cover image inside ./covers/<game-id>.jpg
-// 3. Add a new entry to window.ARCADE_GAMES below!
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Pocket Arcade — Play Free Mobile Web Games</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #eef1f7;
+    --border: #e2e6f0;
+    --text: #141826;
+    --muted: #616a82;
+    --brand: #2563eb;
+    --brand-hover: #1d4ed8;
+    --accent: #f59e0b;
+    --danger: #ef4444;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.11);
+    --radius: 18px;
+  }
+  [data-theme="dark"] {
+    --bg: #0d101a;
+    --surface: #171c2b;
+    --surface-2: #21283c;
+    --border: #2a334d;
+    --text: #f3f6ff;
+    --muted: #98a4c2;
+    --brand: #3b82f6;
+    --brand-hover: #60a5fa;
+    --accent: #fbbf24;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft JhengHei", sans-serif;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  button, input, select { font: inherit; color: inherit; }
 
-window.ARCADE_GAMES = [
-  {
-    id: 'roti-canai-master',
-    url: './games/roti-canai-master/index.html',
-    cover: './covers/roti-canai-master.jpg',
-    featured: true,
-    category: 'arcade',
-    orientation: 'any',
-    badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
-    title: {
-      en: 'Roti Canai Master',
-      'zh-TW': '印度飛餅大師',
-      'zh-CN': '印度飞饼大师'
+  /* Header */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .logo-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #2563eb 0%, #06b6d4 100%);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 18px;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+  }
+  .logo-text { min-width: 0; }
+  .logo-name {
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .pill-select, .pill-btn {
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .pill-btn:active { transform: scale(0.96); }
+
+  /* Main container */
+  .main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 16px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Featured Hero Card */
+  .hero {
+    position: relative;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #111827;
+    color: #fff;
+    box-shadow: var(--shadow-lg);
+    min-height: 230px;
+    display: flex;
+    align-items: flex-end;
+    cursor: pointer;
+  }
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+  .hero:hover .hero-bg { transform: scale(1.03); }
+  .hero-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 14, 28, 0.15) 0%, rgba(10, 14, 28, 0.88) 100%);
+  }
+  .hero-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    padding: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .hero-meta { max-width: 560px; }
+  .hero-kicker {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    margin-bottom: 8px;
+  }
+  .hero-title {
+    margin: 0 0 6px;
+    font-size: 26px;
+    font-weight: 900;
+    line-height: 1.15;
+  }
+  .hero-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: rgba(255, 255, 255, 0.88);
+    line-height: 1.45;
+  }
+  .play-cta {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 22px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .play-cta:hover { background: #1d4ed8; }
+  .play-cta:active { transform: scale(0.97); }
+
+  /* Search & Filter Toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .cats {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .cats::-webkit-scrollbar { display: none; }
+  .cat-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 8px 15px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+  }
+  .cat-btn.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1 1 220px;
+    max-width: 300px;
+  }
+  .search-input {
+    width: 100%;
+    height: 38px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 0 14px 0 36px;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--brand); }
+  .search-icon {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  /* Section Title */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .section-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .section-count {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Game Cards Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lg);
+  }
+  .card-media {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: var(--surface-2);
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+  .card:hover .card-media img { transform: scale(1.04); }
+  .card-badge {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    background: rgba(15, 23, 42, 0.78);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .fav-btn {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(6px);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .fav-btn.saved { color: #ff4d6d; background: rgba(255, 255, 255, 0.92); }
+  .card-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .card-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .recent-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--brand);
+    background: color-mix(in srgb, var(--brand) 12%, transparent);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .card-desc {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.48;
+    flex: 1;
+  }
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface-2);
+    padding: 3px 8px;
+    border-radius: 7px;
+  }
+  .card-play {
+    background: var(--brand);
+    color: #fff;
+    border: none;
+    border-radius: 11px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .card-play:hover { background: var(--brand-hover); }
+
+  .empty-state {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Footer */
+  .footer {
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Fullscreen In-Site Game Player Overlay */
+  .player-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #08090f;
+    display: none;
+    flex-direction: column;
+  }
+  .player-overlay.open { display: flex; }
+  .player-bar {
+    height: 48px;
+    padding: 0 12px;
+    background: #121521;
+    border-bottom: 1px solid #262c42;
+    color: #f3f6ff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .player-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .player-btn {
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #323a57;
+    background: #1e2438;
+    color: #fff;
+    padding: 0 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .player-btn:active { transform: scale(0.96); }
+  .player-title {
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .player-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .player-frame {
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #000;
+    display: block;
+  }
+
+  @media (max-width: 600px) {
+    .hero { min-height: 210px; }
+    .hero-title { font-size: 22px; }
+    .search-wrap { max-width: 100%; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-badge">▶</div>
+      <div class="logo-text">
+        <div class="logo-name" id="uiSiteName">Pocket Arcade</div>
+        <div class="logo-sub" id="uiSiteSub">Instant Mobile Web Games</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <select class="pill-select" id="langSelect" aria-label="Language">
+        <option value="en">English</option>
+        <option value="zh-TW">繁體中文</option>
+        <option value="zh-CN">简体中文</option>
+      </select>
+      <button class="pill-btn" id="themeBtn" type="button" aria-label="Toggle theme">🌙</button>
+    </div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="hero" id="heroCard" role="button" tabindex="0">
+    <img class="hero-bg" id="heroImg" alt="">
+    <div class="hero-scrim"></div>
+    <div class="hero-content">
+      <div class="hero-meta">
+        <div class="hero-kicker" id="uiFeaturedBadge">FEATURED GAME</div>
+        <h1 class="hero-title" id="heroTitle"></h1>
+        <p class="hero-desc" id="heroDesc"></p>
+      </div>
+      <button class="play-cta" id="heroPlayBtn" type="button">▶ Play Now</button>
+    </div>
+  </section>
+
+  <section class="toolbar">
+    <div class="cats" id="catBar"></div>
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" type="search" placeholder="Search games...">
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2 class="section-title" id="uiGridTitle">All Games</h2>
+      <span class="section-count" id="uiGridCount"></span>
+    </div>
+  </section>
+
+  <section class="grid" id="gameGrid"></section>
+
+  <footer class="footer">
+    <span id="uiFooterNote">Play directly in your mobile or desktop browser — no downloads needed.</span>
+    <span id="uiFooterHint">Hosted on GitHub Pages</span>
+  </footer>
+</main>
+
+<div class="player-overlay" id="playerOverlay" aria-hidden="true">
+  <div class="player-bar">
+    <div class="player-left">
+      <button class="player-btn" id="btnBack" type="button">← Back</button>
+      <span class="player-title" id="playerTitle"></span>
+    </div>
+    <div class="player-right">
+      <button class="player-btn" id="btnReload" type="button">↻ Reload</button>
+      <button class="player-btn" id="btnFs" type="button">⛶ Fullscreen</button>
+    </div>
+  </div>
+  <iframe class="player-frame" id="playerFrame" allow="fullscreen; autoplay; vibration" allowfullscreen></iframe>
+</div>
+
+<script src="./games.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const I18N = {
+    en: {
+      siteName: 'Pocket Arcade',
+      siteSub: 'Instant Mobile Web Games',
+      featured: 'FEATURED PICK',
+      playNow: '▶ Play Now',
+      play: 'Play',
+      searchPlaceholder: 'Search games...',
+      allGames: 'All Games',
+      gamesCount: (n) => `${n} ${n === 1 ? 'game' : 'games'}`,
+      recent: 'Played',
+      empty: 'No matching games found. Try another filter!',
+      back: '← Lobby',
+      reload: '↻ Reload',
+      fullscreen: '⛶ Fullscreen',
+      footerNote: 'Play free in your mobile or desktop browser — zero downloads.',
+      footerHint: 'Powered by GitHub Pages',
+      cats: { all: 'All', arcade: 'Arcade', sports: 'Sports', simulation: 'Sim & Cozy', fav: '♥ Favorites' }
     },
-    tagline: {
-      en: 'Catch flying roti across Easy / Medium / Hard, then beat Hard to unlock the Hidden Boss Toss level!',
-      'zh-TW': '挑戰簡單／中等／困難接餅關卡，通關困難即可解鎖隱藏關「老闆甩餅」，預判風向拋給隊友！',
-      'zh-CN': '挑战简单／中等／困难接饼关卡，通关困难即可解锁隐藏关「老板抛饼」，预判风向抛给队友！'
+    'zh-TW': {
+      siteName: '口袋遊樂場',
+      siteSub: '手機網頁即點即玩',
+      featured: '本週主打',
+      playNow: '▶ 立即開玩',
+      play: '開玩',
+      searchPlaceholder: '搜尋遊戲...',
+      allGames: '全部遊戲',
+      gamesCount: (n) => `共 ${n} 款`,
+      recent: '最近玩過',
+      empty: '找不到符合條件的遊戲，換個分類看看吧！',
+      back: '← 返回大廳',
+      reload: '↻ 重載',
+      fullscreen: '⛶ 全螢幕',
+      footerNote: '電腦與手機瀏覽器打開即玩，免下載安裝。',
+      footerHint: 'GitHub Pages 免費託管',
+      cats: { all: '全部', arcade: '街機動作', sports: '運動競技', simulation: '模擬休閒', fav: '♥ 我的收藏' }
     },
-    tags: {
-      en: ['Arcade', 'WASD', 'Mamak'],
-      'zh-TW': ['街機', 'WASD', '嘛嘛檔'],
-      'zh-CN': ['街机', 'WASD', '嘛嘛档']
+    'zh-CN': {
+      siteName: '口袋游乐场',
+      siteSub: '手机网页即点即玩',
+      featured: '本周主打',
+      playNow: '▶ 立即开玩',
+      play: '开玩',
+      searchPlaceholder: '搜索游戏...',
+      allGames: '全部游戏',
+      gamesCount: (n) => `共 ${n} 款`,
+      recent: '最近玩过',
+      empty: '没有找到符合条件的游戏，换个分类试试吧！',
+      back: '← 返回大厅',
+      reload: '↻ 重载',
+      fullscreen: '⛶ 全屏',
+      footerNote: '电脑与手机浏览器打开即玩，免下载安装。',
+      footerHint: 'GitHub Pages 免费托管',
+      cats: { all: '全部', arcade: '街机动作', sports: '体育竞技', simulation: '模拟休闲', fav: '♥ 我的收藏' }
     }
-  },
-  {
-    id: 'cny-hotpot-bbq-3d',
-    url: './games/cny-hotpot-bbq-3d/index.html',
-    cover: './covers/cozy-window-hotpot-bbq-cover.jpg',
-    featured: false,
-    category: 'simulation',
-    orientation: 'any',
-    badge: { en: '3D VOXEL · 5 LANGS', 'zh-TW': '3D 體素 · 5語言', 'zh-CN': '3D 体素 · 5语言' },
-    title: {
-      en: 'Cozy Window Hotpot & BBQ',
-      'zh-TW': '窗邊暖鍋燒烤（新年版）',
-      'zh-CN': '窗边暖锅烧烤（新年版）'
-    },
-    tagline: {
-      en: 'Relaxing 3D voxel cooking sim: 6 broths, 35+ hotpot & BBQ items, mandarins, 0% drinks, fireworks & 5 cats!',
-      'zh-TW': '治癒系3D體素點擊料理：6種鍋底、35+火鍋與燒烤食材、沙糖桔、無酒精飲料、煙花與5隻貓咪！',
-      'zh-CN': '治愈系3D体素点击料理：6种锅底、35+火锅与烧烤食材、沙糖桔、无酒精饮料、烟花与5只猫咪！'
-    },
-    tags: {
-      en: ['Cozy', '3D Voxel', 'Cooking'],
-      'zh-TW': ['治癒', '3D體素', '料理'],
-      'zh-CN': ['治愈', '3D体素', '料理']
+  };
+
+  const GAMES = Array.isArray(window.ARCADE_GAMES) ? window.ARCADE_GAMES : [];
+  let lang = 'en';
+  let theme = 'light';
+  let activeCat = 'all';
+  let query = '';
+  let favs = [];
+  let recents = [];
+  let currentGame = null;
+
+  try {
+    const sl = localStorage.getItem('pa_lang');
+    if (sl && I18N[sl]) lang = sl;
+    const st = localStorage.getItem('pa_theme');
+    if (st === 'dark' || st === 'light') theme = st;
+    favs = JSON.parse(localStorage.getItem('pa_favs') || '[]');
+    recents = JSON.parse(localStorage.getItem('pa_recents') || '[]');
+  } catch (_) {}
+
+  const T = () => I18N[lang] || I18N.en;
+  const pickText = (obj) => (obj && (obj[lang] || obj.en)) || '';
+
+  const langSelect = document.getElementById('langSelect');
+  const themeBtn = document.getElementById('themeBtn');
+  const catBar = document.getElementById('catBar');
+  const searchInput = document.getElementById('searchInput');
+  const gameGrid = document.getElementById('gameGrid');
+  const heroCard = document.getElementById('heroCard');
+  const heroImg = document.getElementById('heroImg');
+  const heroTitle = document.getElementById('heroTitle');
+  const heroDesc = document.getElementById('heroDesc');
+  const heroPlayBtn = document.getElementById('heroPlayBtn');
+
+  const playerOverlay = document.getElementById('playerOverlay');
+  const playerFrame = document.getElementById('playerFrame');
+  const playerTitle = document.getElementById('playerTitle');
+  const btnBack = document.getElementById('btnBack');
+  const btnReload = document.getElementById('btnReload');
+  const btnFs = document.getElementById('btnFs');
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeBtn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem('pa_lang', lang);
+      localStorage.setItem('pa_theme', theme);
+      localStorage.setItem('pa_favs', JSON.stringify(favs));
+      localStorage.setItem('pa_recents', JSON.stringify(recents));
+    } catch (_) {}
+  }
+
+  function toggleFav(id) {
+    if (favs.includes(id)) favs = favs.filter(x => x !== id);
+    else favs.push(id);
+    saveState();
+    renderGrid();
+  }
+
+  function openGame(game) {
+    if (!game) return;
+    currentGame = game;
+    recents = [game.id, ...recents.filter(x => x !== game.id)].slice(0, 10);
+    saveState();
+    playerTitle.textContent = pickText(game.title);
+    if (game.srcdoc) {
+      playerFrame.removeAttribute('src');
+      playerFrame.srcdoc = game.srcdoc;
+    } else {
+      playerFrame.removeAttribute('srcdoc');
+      playerFrame.src = game.url;
     }
-  },
-  {
-    id: 'late-lah-malaysia',
-    url: './games/late-lah-malaysia/index.html',
-    cover: './covers/late-lah-malaysia.jpg',
-    featured: false,
-    category: 'arcade',
-    orientation: 'any',
-    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
-    title: {
-      en: 'Late Lah! — Malaysia Rush',
-      'zh-TW': '要遲到了啦！— 馬來西亞趕課大作戰',
-      'zh-CN': '要迟到了啦！— 马来西亚赶课大作战'
-    },
-    tagline: {
-      en: 'WASD rush from Secondary School → 17yo JPJ Test (Bukit & Parking) → University → Working Life jam!',
-      'zh-TW': '用WASD從中學一路衝刺：17歲JPJ考車（上坡起步/停車）→ 大學 → 社會上班大塞車與TNG收費站！',
-      'zh-CN': '用WASD从中学一路冲刺：17岁JPJ考车（上坡起步/停车）→ 大学 → 社会上班大堵车与TNG收费站！'
-    },
-    tags: {
-      en: ['Arcade', 'WASD', 'JPJ Test'],
-      'zh-TW': ['街機', 'WASD', 'JPJ考車'],
-      'zh-CN': ['街机', 'WASD', 'JPJ考车']
-    }
-  },
-  {
-    id: 'smash-lah-badminton',
-    url: './games/smash-lah-badminton/index.html',
-    cover: './covers/smash-lah-badminton.jpg',
-    featured: false,
-    category: 'sports',
-    orientation: 'any',
-    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
-    title: {
-      en: 'Smash Lah! Badminton',
-      'zh-TW': '羽球冠軍之路',
-      'zh-CN': '羽球冠军之路'
-    },
-    tagline: {
-      en: 'Climb 5 Malaysian indoor courts, unleash 3 ultimates, and beat the legendary Slipper Uncle!',
-      'zh-TW': '挑戰5座馬來西亞經典室內羽球館，施展3大必殺技，擊敗穿拖鞋的隱世大叔！',
-      'zh-CN': '挑战5座马来西亚经典室内羽球馆，施展3大必杀技，击败穿拖鞋的隐世大叔！'
-    },
-    tags: {
-      en: ['Sports', 'Pixel Art', 'Boss Fight'],
-      'zh-TW': ['羽球', '像素', 'Boss戰'],
-      'zh-CN': ['羽球', '像素', 'Boss战']
-    }
-  },
-  {
-    id: 'midnight-swatter',
-    url: './games/midnight-swatter/index.html',
-    cover: './covers/midnight-swatter.jpg',
-    featured: false,
-    category: 'arcade',
-    orientation: 'any',
-    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
-    title: {
-      en: 'Midnight Swatter',
-      'zh-TW': '深夜電蚊拍',
-      'zh-CN': '深夜电蚊拍'
-    },
-    tagline: {
-      en: 'Zap 5 waves of midnight mosquitoes until dawn. Hold A to zap, B to recharge, dodge fireflies!',
-      'zh-TW': '按住通電橫掃5波深夜蚊群，B鍵緊急快充、避開螢火蟲，熬到天亮擊敗蚊子王！',
-      'zh-CN': '按住通电横扫5波深夜蚊群，B键紧急快充、避开萤火虫，熬到天亮击败蚊子王！'
-    },
-    tags: {
-      en: ['Arcade', 'Pixel Art', 'Boss Fight'],
-      'zh-TW': ['街機', '像素', 'Boss戰'],
-      'zh-CN': ['街机', '像素', 'Boss战']
-    }
-  },
-  {
-    id: 'hoof-care',
-    url: './games/hoof-care/index.html',
-    cover: './covers/hoof-care.jpg',
-    featured: false,
-    category: 'simulation',
-    orientation: 'portrait',
-    badge: { en: '3D ASMR', 'zh-TW': '3D 解壓', 'zh-CN': '3D 解压' },
-    title: {
-      en: 'Farrier: 3D Hoof Care',
-      'zh-TW': '修蹄師：3D馬蹄護理',
-      'zh-CN': '修蹄师：3D马蹄护理'
-    },
-    tagline: {
-      en: 'Satisfying 3D hoof trimming & farrier simulation. Scrape mud, trim walls, rasp level, and shoe hooves.',
-      'zh-TW': '寫實3D修蹄模擬與解壓護理：刮草泥、修蹄壁、削蹄底、打磨校平並釘上新蹄鐵。',
-      'zh-CN': '写实3D修蹄模拟与解压护理：刮草泥、修蹄壁、削蹄底、打磨校平并钉上新蹄铁。'
-    },
-    tags: {
-      en: ['Simulation', '3D', 'Relaxing'],
-      'zh-TW': ['模擬', '3D', '解壓'],
-      'zh-CN': ['模拟', '3D', '解压']
+    playerOverlay.classList.add('open');
+    playerOverlay.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    renderGrid();
+  }
+
+  function closeGame() {
+    currentGame = null;
+    playerOverlay.classList.remove('open');
+    playerOverlay.setAttribute('aria-hidden', 'true');
+    playerFrame.removeAttribute('srcdoc');
+    playerFrame.src = 'about:blank';
+    document.body.style.overflow = '';
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
     }
   }
-];
+
+  function renderHero() {
+    const feat = GAMES.find(g => g.featured) || GAMES[0];
+    if (!feat) { heroCard.style.display = 'none'; return; }
+    heroCard.style.display = 'flex';
+    heroImg.src = feat.cover;
+    heroImg.alt = pickText(feat.title);
+    heroTitle.textContent = pickText(feat.title);
+    heroDesc.textContent = pickText(feat.tagline);
+    heroCard.onclick = () => openGame(feat);
+    heroPlayBtn.onclick = (e) => { e.stopPropagation(); openGame(feat); };
+  }
+
+  function renderCats() {
+    const t = T();
+    const keys = ['all', 'arcade', 'sports', 'simulation', 'fav'];
+    catBar.innerHTML = '';
+    keys.forEach((k) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cat-btn' + (activeCat === k ? ' active' : '');
+      b.textContent = t.cats[k];
+      b.addEventListener('click', () => {
+        activeCat = k;
+        renderCats();
+        renderGrid();
+      });
+      catBar.appendChild(b);
+    });
+  }
+
+  function renderGrid() {
+    const t = T();
+    const q = query.trim().toLowerCase();
+    const filtered = GAMES.filter((g) => {
+      if (activeCat === 'fav' && !favs.includes(g.id)) return false;
+      if (activeCat !== 'all' && activeCat !== 'fav' && g.category !== activeCat) return false;
+      if (!q) return true;
+      const hay = [
+        pickText(g.title),
+        pickText(g.tagline),
+        ...(g.tags && (g.tags[lang] || g.tags.en) || [])
+      ].join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+
+    document.getElementById('uiGridTitle').textContent = t.cats[activeCat] || t.allGames;
+    document.getElementById('uiGridCount').textContent = t.gamesCount(filtered.length);
+
+    gameGrid.innerHTML = '';
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.style.gridColumn = '1 / -1';
+      empty.textContent = t.empty;
+      gameGrid.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((g) => {
+      const isFav = favs.includes(g.id);
+      const isRecent = recents.includes(g.id);
+      const card = document.createElement('article');
+      card.className = 'card';
+
+      const media = document.createElement('div');
+      media.className = 'card-media';
+      const img = document.createElement('img');
+      img.src = g.cover;
+      img.alt = pickText(g.title);
+      img.loading = 'lazy';
+      media.appendChild(img);
+
+      if (g.badge) {
+        const badge = document.createElement('span');
+        badge.className = 'card-badge';
+        badge.textContent = pickText(g.badge);
+        media.appendChild(badge);
+      }
+
+      const favBtn = document.createElement('button');
+      favBtn.type = 'button';
+      favBtn.className = 'fav-btn' + (isFav ? ' saved' : '');
+      favBtn.textContent = isFav ? '♥' : '♡';
+      favBtn.setAttribute('aria-label', 'Favorite');
+      favBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleFav(g.id); });
+      media.appendChild(favBtn);
+      media.addEventListener('click', () => openGame(g));
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'card-title-row';
+      const h3 = document.createElement('h3');
+      h3.className = 'card-title';
+      h3.textContent = pickText(g.title);
+      titleRow.appendChild(h3);
+      if (isRecent) {
+        const rtag = document.createElement('span');
+        rtag.className = 'recent-tag';
+        rtag.textContent = t.recent;
+        titleRow.appendChild(rtag);
+      }
+
+      const desc = document.createElement('p');
+      desc.className = 'card-desc';
+      desc.textContent = pickText(g.tagline);
+
+      const footer = document.createElement('div');
+      footer.className = 'card-footer';
+      const tagsDiv = document.createElement('div');
+      tagsDiv.className = 'tag-list';
+      const tagArr = (g.tags && (g.tags[lang] || g.tags.en)) || [];
+      tagArr.forEach((tg) => {
+        const span = document.createElement('span');
+        span.className = 'tag';
+        span.textContent = tg;
+        tagsDiv.appendChild(span);
+      });
+
+      const playBtn = document.createElement('button');
+      playBtn.type = 'button';
+      playBtn.className = 'card-play';
+      playBtn.textContent = t.play;
+      playBtn.addEventListener('click', () => openGame(g));
+
+      footer.appendChild(tagsDiv);
+      footer.appendChild(playBtn);
+      body.appendChild(titleRow);
+      body.appendChild(desc);
+      body.appendChild(footer);
+
+      card.appendChild(media);
+      card.appendChild(body);
+      gameGrid.appendChild(card);
+    });
+  }
+
+  function renderAll() {
+    const t = T();
+    document.title = `${t.siteName} — ${t.siteSub}`;
+    document.getElementById('uiSiteName').textContent = t.siteName;
+    document.getElementById('uiSiteSub').textContent = t.siteSub;
+    document.getElementById('uiFeaturedBadge').textContent = t.featured;
+    heroPlayBtn.textContent = t.playNow;
+    searchInput.placeholder = t.searchPlaceholder;
+    document.getElementById('uiFooterNote').textContent = t.footerNote;
+    document.getElementById('uiFooterHint').textContent = t.footerHint;
+    btnBack.textContent = t.back;
+    btnReload.textContent = t.reload;
+    btnFs.textContent = t.fullscreen;
+    langSelect.value = lang;
+    applyTheme();
+    renderHero();
+    renderCats();
+    renderGrid();
+  }
+
+  langSelect.addEventListener('change', () => {
+    lang = langSelect.value;
+    saveState();
+    renderAll();
+  });
+  themeBtn.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    saveState();
+    applyTheme();
+  });
+  searchInput.addEventListener('input', () => {
+    query = searchInput.value;
+    renderGrid();
+  });
+  btnBack.addEventListener('click', closeGame);
+  btnReload.addEventListener('click', () => {
+    if (currentGame) openGame(currentGame);
+  });
+  btnFs.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      playerOverlay.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && playerOverlay.classList.contains('open')) closeGame();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
