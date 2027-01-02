@@ -6,13 +6,37 @@
 
 window.ARCADE_GAMES = [
   {
+    id: 'solo-meal-cafe',
+    url: './games/solo-meal-cafe/index.html',
+    cover: './covers/solo-meal-cafe.jpg',
+    featured: true,
+    category: 'simulation',
+    orientation: 'portrait',
+    badge: { en: 'NEW · 3 LANGS', 'zh-TW': '新作 · 3語言', 'zh-CN': '新作 · 3语言' },
+    title: {
+      en: 'Solo Meal Café',
+      'zh-TW': '一人食',
+      'zh-CN': '一人食'
+    },
+    tagline: {
+      en: 'Cozy hand-drawn clicker: enjoy ramen, rice bowls, steaks, fried chicken & iced drinks bite by bite!',
+      'zh-TW': '治癒系手繪風點擊料理：拉麵、肥牛飯、西餐排餐、炸雞與冰飲，一口一口吃光光！',
+      'zh-CN': '治愈系手绘风点击料理：拉面、肥牛饭、西餐排餐、炸鸡与冰饮，一口一口吃光光！'
+    },
+    tags: {
+      en: ['Cozy', 'Clicker', 'Food'],
+      'zh-TW': ['治癒', '點擊', '料理'],
+      'zh-CN': ['治愈', '点击', '料理']
+    }
+  },
+  {
     id: 'roti-canai-master',
     url: './games/roti-canai-master/index.html',
     cover: './covers/roti-canai-master.jpg',
-    featured: true,
+    featured: false,
     category: 'arcade',
     orientation: 'any',
-    badge: { en: 'NEW · 5 LANGS', 'zh-TW': '新作 · 5語言', 'zh-CN': '新作 · 5语言' },
+    badge: { en: '5 LANGS', 'zh-TW': '5語言', 'zh-CN': '5语言' },
     title: {
       en: 'Roti Canai Master',
       'zh-TW': '印度飛餅大師',
